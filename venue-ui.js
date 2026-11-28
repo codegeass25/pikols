@@ -1,14 +1,16 @@
 (function(global){
   'use strict';
   const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-  let dialogDepth=0,previousOverflow;
+  let dialogDepth=0,dialogSequence=0,previousOverflow;
   const DEFAULT_IMAGES={venue:'assets/defaults/venue-default.webp',court:'assets/defaults/court-default.webp'};
   function defaultImage(kind){return DEFAULT_IMAGES[kind==='venue'?'venue':'court'];}
   function photoUrl(url,kind,asset){return url?asset(url):defaultImage(kind);}
   function fallbackAttr(kind){return 'onerror="this.onerror=null;this.src=\''+defaultImage(kind)+'\'"';}
   function dialog(title,body) {
     const d=document.createElement('dialog');d.className='vg-dialog';
-    d.innerHTML='<div class="vg-dialog-head"><h2>'+esc(title)+'</h2><button class="btn btn-ghost" data-close aria-label="Close">×</button></div>'+body;
+    const titleId='vg-dialog-title-'+(++dialogSequence);
+    d.setAttribute('aria-labelledby',titleId);
+    d.innerHTML='<div class="vg-dialog-head"><h2 id="'+titleId+'">'+esc(title)+'</h2><button class="btn btn-ghost" data-close aria-label="Close">×</button></div>'+body;
     const previous=document.activeElement;document.body.appendChild(d);if(!dialogDepth++){previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';}d.showModal();
     const close=()=>d.close();d.querySelector('[data-close]').onclick=close;
     d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}});

@@ -1,5 +1,6 @@
-const CACHE = 'pikol-v119-openplay-groups-history-20261112';
+const CACHE = 'pikol-v121-mobile-open-play';
 const SHELL = [
+  './booking-premium.css?v=120-venue-booking','./venue-booking.css?v=121-mobile-open-play','./venue-ui.js?v=120-venue-booking','./venue-matrix.js?v=121-mobile-open-play','./booking-purpose.js?v=117-booking-upgrade','./booking-purpose.css?v=117-booking-upgrade','./admin-premium.css?v=120-venue-booking','./venue-admin.js?v=72-venue-booking','./openplay-contest.js?v=120-venue-booking',
   './openplay-upgrades.js?v=119-openplay-groups-history-20261112','./openplay-upgrades.css?v=119-openplay-groups-history-20261112',
   // Current HTML imports use these URLs. Keep their exact query versions in
   // the public allow-list so a fresh offline shell can load its real runtime.
@@ -14,7 +15,7 @@ const SHELL = [
   './event-carousel.js?v=90-event-peek','./event-carousel.css?v=90-event-peek','./tournament-premium.js?v=91-android-events-date-nav','./tournament-command.js?v=67','./tournament-premium.css?v=67','./scoring-premium.css?v=67','./scoring-premium.js?v=75-mobile-fit',
   './range-availability.js?v=56-android-native-scroll','./client-upgrades.css?v=91-android-events-date-nav',
   './universal-responsive.css?v=101-responsive-v2-rotation-20261015',
-  './openplay-smart.css?v=111-openplay-court-capacity-20261107','./openplay-contest.js?v=119-openplay-groups-history-20261112',
+  './openplay-smart.css?v=121-mobile-open-play','./openplay-contest.js?v=119-openplay-groups-history-20261112',
   './registration-guide.js?v=113-registration-guide',
   './password-recovery.js?v=110-paddle-recovery-20261105','./counter-bookings.js?v=116-admin-upgrades','./counter-bookings.css?v=116-admin-upgrades','./index.html','./admin.html','./scoring.html','./styles.css','./cards.js','./tournament-view.js','./config.js','./qr-lite.js?v=67','./qr-decoder.js?v=67','./promo-qr.js?v=107-official-logo-20261102','./promo-qr.css?v=67',
   './admin-premium.css?v=92-fraud-android','./admin-premium.css','./admin-charts.js','./admin-charts.js?v=80-venue-labels','./booking-premium.css?v=106-registration-receipts','./booking-premium.css','./assets/booking/maps-pin.svg','./assets/booking/hero-court.jpg','./assets/booking/court-01.jpg','./assets/booking/court-02.jpg','./assets/booking/court-03.jpg',

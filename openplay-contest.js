@@ -18,8 +18,13 @@
     'playing-mode':'playing_mode','division-matching':'division_matching','reg-mode':'registration_mode',
     'pair-div':'pair_divisions',rotation:'rotation_mode',warmup:'warmup_games',grace:'call_grace_minutes','auto-dispatch':'auto_dispatch'
   };
+  var rotationNames = {
+    fair:'Fair Smart Rotation',four_off:'Four On / Four Off',winners_stay:'Winners Stay (host controlled)'
+  };
+  var defaultRotation = key=>presets[key]?.rotation||defaults.rotation;
+  var methodRotation = method=>method==='challenge_court'?'winners_stay':'fair';
   function presetFor(event) {
-    if(event.preset==='paddle')return 'paddle';
+    if(Object.hasOwn(names,event.preset))return event.preset;
     return Object.keys(presets).find(function (key) {
       return Object.keys(defaults).every(function (field) {
         return String(event[fields[field]] ?? defaults[field]) === presets[key][field];
@@ -34,7 +39,7 @@
   }
   function settings(event) {
     var c=event.contest||{}, disabled=c.prizes_locked?' disabled':'';
-    return '<section class="op3-settings op-contest-settings"><label class="label"><input id="op-contest-enabled" type="checkbox"'+(c.enabled?' checked':'')+disabled+'> Enable Contest Mode</label>'+
+    return '<section class="op3-settings op-contest-settings" id="op-contest-section"><label class="label"><input id="op-contest-enabled" type="checkbox"'+(c.enabled?' checked':'')+disabled+'> Enable Contest Mode</label>'+
       '<div id="op-contest-settings"'+(c.enabled?'':' hidden')+'>'+
       '<div class="op3-grid"><div><label class="op3-label" for="op-contest-target">Games Per Player</label>'+
       '<input class="input" id="op-contest-target" type="number" inputmode="numeric" min="1" max="96" step="1" value="'+(Number(c.games_per_player)||'')+'" aria-describedby="op-contest-format-hint"></div></div>'+
@@ -72,6 +77,15 @@
     challenge_court:['Challenge Court Stacking','Eligible winners stay against a compatible challenger pair until the configured win limit. A host can skip a call, correct a score, or end a streak with an audit reason.','With a limit of two, a team that wins its second consecutive game leaves the court.'],
     adaptive:['Adaptive / Hybrid Stacking','The host sets a waiting threshold. At each game boundary, eligible waiting players outside the finishing roster determine whether that court uses Four On / Four Off or Winners Stay next.','At the threshold, four compatible replacements take the court. Below the threshold, eligible winners can stay up to the configured win limit.']
   };
+  var methodNames = Object.fromEntries(Object.entries(methods).map(([key, value])=>[key,value[0]]));
+  function venuePresetChoices(settings) {
+    var rotations=Object.keys(rotationNames).filter(key=>settings.rotation_modes[key]);
+    return Object.keys(names).filter(key=>settings.presets[key] && (
+      key==='custom' ? rotations.length : key==='paddle' ?
+        Object.keys(methods).some(method=>settings.stacking_methods[method]&&rotations.includes(methodRotation(method))) :
+        rotations.includes(defaultRotation(key))
+    ));
+  }
   function paddleSettings(event) {
     return '<div class="op-paddle-settings" id="op-paddle-settings" hidden><div class="field"><label class="label" for="op-stacking-method">Paddle Stacking Method</label>'+
       '<select class="input" id="op-stacking-method">'+Object.entries(methods).map(([key,method])=>
@@ -101,6 +115,38 @@
   }
   function wire(host,money,event) {
     var get=id=>host.querySelector('#op-'+id), preset=get('preset'),method=get('stacking-method');
+    var venueOptions=null;
+    function replaceOptions(control,labels,keys,selected) {
+      if(control.dataset.options!==keys.join('|')){
+        control.replaceChildren(...keys.map(key=>new Option(labels[key],key)));
+        control.dataset.options=keys.join('|');
+      }
+      if(keys.includes(selected))control.value=selected;
+      else if(keys.length)control.selectedIndex=0;
+    }
+    function applyPreset(reset) {
+      var config=preset.value==='paddle'||reset&&preset.value==='custom'?defaults:presets[preset.value];
+      if(config)Object.keys(config).forEach(id=>{if(id!=='rotation'||!venueOptions)get(id).value=config[id];});
+      if(preset.value==='paddle'&&method?.value==='partner_pair')get('reg-mode').value='pair';
+      if(preset.value==='paddle'&&method?.value==='challenge_court')get('auto-dispatch').value='0';
+    }
+    function syncVenueRules(reset=false) {
+      if(!venueOptions)return;
+      var contest=get('contest-enabled').checked,previous=preset.value;
+      var allowed=venueOptions.presets.filter(key=>!contest||key==='custom'||key!=='paddle'&&defaultRotation(key)==='fair');
+      replaceOptions(preset,names,allowed,reset?venueOptions.default_preset:previous);
+      if(reset||previous!==preset.value)applyPreset(reset);
+      var rotation=get('rotation');
+      var allowedRotations=venueOptions.rotation_modes.filter(key=>!contest||key==='fair');
+      if(preset.value==='paddle')allowedRotations=allowedRotations.filter(key=>key===methodRotation(method.value));
+      var chosen=preset.value==='paddle'?methodRotation(method.value):preset.value!=='custom'?
+        defaultRotation(preset.value):reset?defaults.rotation:rotation.value;
+      replaceOptions(rotation,rotationNames,allowedRotations,chosen);
+      var canCustomize=allowed.includes('custom');
+      Object.keys(fields).filter(id=>id!=='rotation').forEach(id=>{
+        get(id).disabled=preset.value!=='paddle'&&!canCustomize;
+      });
+    }
     function update() {
       var c=read(host,false);
       updateCapacity(host,event,c.enabled);
@@ -109,9 +155,9 @@
         get('paddle-settings').hidden=!paddle;
         get('stay-field').hidden=!paddle||!['challenge_court','adaptive'].includes(method.value);
         get('adaptive-field').hidden=!paddle||method.value!=='adaptive';
-        get('rotation').disabled=paddle;
-        get('reg-mode').disabled=pair;
-        if(paddle)get('rotation').value=method.value==='challenge_court'?'winners_stay':'fair';
+        get('rotation').disabled=paddle||!!venueOptions&&!Array.from(preset.options).some(option=>option.value==='custom');
+        get('reg-mode').disabled=pair||!!venueOptions&&!paddle&&!Array.from(preset.options).some(option=>option.value==='custom');
+        if(paddle)get('rotation').value=methodRotation(method.value);
         if(pair)get('reg-mode').value='pair';
       }
       get('contest-settings').hidden=!c.enabled;
@@ -119,7 +165,7 @@
       get('contest-warning').hidden=!c.enabled||(!paddle&&get('rotation').value==='fair');
       get('contest-warning').textContent=paddle?'Paddle Stacking requires Contest Mode OFF. Choose another preset to keep Contest Mode.':
         'Contest Mode requires Fair Smart rotation. Choose Fair Smart or turn off Contest Mode.';
-      describePreset(host);
+      if(venueOptions?.show_preset_descriptions!==false&&preset.value)describePreset(host);
       var prizes=(c.prizes||[]).reduce((sum,x)=>sum+(Number(x)||0),0);
       var capacity=c.enabled?readCapacity(host,false):Number(get('capacity').value);
       var collections=(Number(get('fee').value)||0)*(capacity||0);
@@ -127,26 +173,44 @@
         ' · '+(collections>=prizes?'Collections above prize budget ':'Prize budget above maximum collections ')+money(Math.abs(collections-prizes))+'.';
     }
     preset.addEventListener('change',function(){
-      var config=preset.value==='paddle'?defaults:presets[preset.value];
-      if(config) Object.keys(config).forEach(id=>{get(id).value=config[id];});
-      if(preset.value==='paddle'&&method?.value==='challenge_court')get('auto-dispatch').value='0';
+      applyPreset(false);
+      syncVenueRules();
       update();
     });
     if(method)method.addEventListener('change',function(){
       get('reg-mode').value=method.value==='partner_pair'?'pair':'both';
       get('auto-dispatch').value=method.value==='challenge_court'?'0':'1';
+      syncVenueRules();
       update();
     });
     host.addEventListener('change',function(ev){
       if(ev.target.closest('#op-advanced')&&preset.value!=='paddle'){
         var rules={};
         Object.keys(fields).forEach(id=>{rules[fields[id]]=get(id).value;});
-        preset.value=presetFor(rules);
+        var inferred=presetFor(rules);
+        if(!venueOptions || Array.from(preset.options).some(option=>option.value===inferred))preset.value=inferred;
+        else if(Array.from(preset.options).some(option=>option.value==='custom'))preset.value='custom';
       }
+      if(ev.target===get('contest-enabled'))syncVenueRules();
       update();
     });
     host.addEventListener('input',update);
     update();
+    return function applyVenueOptions(options) {
+      venueOptions=options;
+      var hasOptions=!!options?.presets?.length;
+      get('preset-section').hidden=!hasOptions;
+      get('advanced').hidden=!hasOptions||!options.show_advanced_settings;
+      get('contest-section').hidden=!hasOptions||!options.contest_mode_available;
+      get('contest-enabled').checked=false;
+      get('contest-target').value=options?.default_counted_games??'';
+      if(!hasOptions)return;
+      get('preset-guide').hidden=!options.show_preset_descriptions;
+      get('preset-help').hidden=!options.show_preset_descriptions;
+      replaceOptions(method,methodNames,options.stacking_methods,options.stacking_methods[0]);
+      syncVenueRules(true);
+      update();
+    };
   }
 
   function updateCapacity(host,event,contest) {
@@ -426,5 +490,5 @@
     var a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download=filename;
     document.body.appendChild(a);a.click();a.remove();
   }
-  window.PikolOpenPlay={names,presets,presetFor,options,settings,read,readCapacity,readInteger,paddleSettings,readPaddle,paddleRack,wire,capacitySummary,playerProgress,board,preview,poster,download};
+  window.PikolOpenPlay={names,presets,methodNames,rotationNames,venuePresetChoices,presetFor,options,settings,read,readCapacity,readInteger,paddleSettings,readPaddle,paddleRack,wire,capacitySummary,playerProgress,board,preview,poster,download};
 })();

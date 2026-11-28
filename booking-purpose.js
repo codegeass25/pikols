@@ -1,0 +1,262 @@
+(function (global) {
+  'use strict';
+
+  const purposes = [
+    ['just_playing', 'Just Playing', 'Reserve court time'],
+    ['hosted_open_play', 'Hosting an Open Play', 'List a session on Reclub'],
+    ['private_event', 'Hosting an Event', 'Book a private gathering']
+  ];
+  const eventTypes = new Map([
+    ['birthday_party', 'Birthday Party'], ['corporate_event', 'Corporate Event'],
+    ['team_building', 'Team Building'], ['family_gathering', 'Family Gathering'],
+    ['private_party', 'Private Party'], ['other_event', 'Other Event']
+  ]);
+
+  function safeReclubURL(value) {
+    if (typeof value !== 'string') return '';
+    const raw = value.trim();
+    if (raw.length > 500 || !/^https:\/\//i.test(raw) || /[\s\\]/u.test(raw)) return '';
+    try {
+      const url = new URL(raw);
+      if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+      const supported = (url.hostname === 'reclub.co' && /^\/m\/[a-z0-9]{5,24}\/?$/i.test(url.pathname)) ||
+        (url.hostname === 'discover.reclub.co' && /^\/(?:[a-z]{2,3}(?:-[a-z]{2})?\/)?meet\/[a-z0-9]{5,24}\/?$/i.test(url.pathname));
+      return supported ? url.href : '';
+    } catch (_) { return ''; }
+  }
+
+  function plainText(value) {
+    return value.replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069<>]/g, '').trim();
+  }
+
+  function ranges(selections) {
+    const sorted = [...selections].sort((a, b) => (a.booking_date || '').localeCompare(b.booking_date || '') ||
+      a.court_id - b.court_id || a.start_time.localeCompare(b.start_time));
+    return sorted.reduce((rows, slot) => {
+      const last = rows[rows.length - 1];
+      if (last?.court_id === slot.court_id && last.booking_date === slot.booking_date && last.end_time === slot.start_time) {
+        last.end_time = slot.end_time;
+      } else {
+        rows.push({ ...slot });
+      }
+      return rows;
+    }, []);
+  }
+
+  function scheduleHtml(selections, c, showDates = false) {
+    return ranges(selections).map(slot => '<li><strong>' + c.esc(slot.court_name) + '</strong><span>' +
+      (showDates && slot.booking_date ? c.humanDate(slot.booking_date) + ' · ' : '') +
+      c.humanTime(slot.start_time) + ' – ' + c.humanTime(slot.end_time) + '</span></li>').join('');
+  }
+
+  function field(name, label, html) {
+    return '<div class="field"><label class="label" for="pikol-purpose-' + name + '">' + label + '</label>' +
+      html.replace('FIELD', 'id="pikol-purpose-' + name + '" name="' + name + '"') + '</div>';
+  }
+
+  function checkoutHtml() {
+    return '<div class="purpose-checkout">' +
+      '<form class="purpose-entry" aria-label="Booking purpose" novalidate><fieldset class="purpose-choices"><legend>What are you booking for?</legend><div class="purpose-choice-list">' +
+      purposes.map(([value, title, detail]) => '<label class="purpose-choice" data-purpose-choice="' + value + '"><input type="radio" name="booking_purpose" value="' + value + '"><span><strong>' + title + '</strong><small>' + detail + '</small></span></label>').join('') +
+      '</div></fieldset><div class="purpose-fields" data-purpose-panel="hosted_open_play" hidden>' +
+      '<h3>Open Play details</h3><p>Players register and pay the host on Reclub. PIKOL collects your court rental.</p>' +
+      field('title', 'Open Play title', '<input FIELD class="input" type="text" maxlength="100" required>') +
+      field('reclub_url', 'Reclub event link', '<input FIELD class="input" type="url" maxlength="500" placeholder="https://reclub.co/m/…" required>') +
+      '<div class="purpose-pair">' + field('player_fee', 'Player fee, ₱ <small>Optional</small>', '<input FIELD class="input" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" placeholder="0.00">') +
+      field('max_players', 'Max. players <small>Optional</small>', '<input FIELD class="input" type="number" inputmode="numeric" min="1" max="10000" step="1">') + '</div>' +
+      field('description', 'Description <small>Optional</small>', '<textarea FIELD class="textarea" maxlength="500" rows="2"></textarea>') +
+      '<div class="purpose-incentive" hidden><strong>Host incentive</strong><p></p></div></div>' +
+      '<div class="purpose-fields" data-purpose-panel="private_event" hidden>' +
+      '<h3>Private event details</h3><p>These details are visible to you and authorized venue staff.</p>' +
+      field('event_type', 'Event type', '<select FIELD class="select" required><option value="">Select event type</option>' + [...eventTypes].map(([id, label]) => '<option value="' + id + '">' + label + '</option>').join('') + '</select>') +
+      '<div class="purpose-pair">' + field('event_name', 'Event name', '<input FIELD class="input" type="text" maxlength="100" required>') +
+      field('guest_count', 'Estimated guests', '<input FIELD class="input" type="number" inputmode="numeric" min="1" max="10000" step="1" required>') + '</div>' +
+      field('special_requests', 'Special requests <small>Optional</small>', '<textarea FIELD class="textarea" maxlength="500" rows="3"></textarea>') + '</div></form>' +
+      '<div class="purpose-review"><section class="purpose-preview" aria-labelledby="pikol-purpose-preview-title" hidden><h3 id="pikol-purpose-preview-title">Public listing preview</h3><div class="purpose-preview-content"></div></section>' +
+      '<section class="purpose-invoice" aria-labelledby="pikol-purpose-invoice-title"><h3 id="pikol-purpose-invoice-title">Booking summary</h3>' +
+      '<p class="purpose-schedule-context"></p><ul class="purpose-schedule"></ul><dl class="summary-list purpose-quote-lines"></dl><p class="purpose-quote-status" aria-live="polite" hidden></p><div class="purpose-credit"></div>' +
+      '<p class="purpose-policy">Player cancellations and no-shows are non-refundable. PIKOL Credit already used is not restored.</p></section></div></div>';
+  }
+
+  function mount(root, options) {
+    const { money, esc, humanDate, creditHtml, onChange, draft } = options;
+    const form = root.querySelector('.purpose-entry');
+    const controls = [...form.elements].filter(input => input.name);
+    const radios = controls.filter(input => input.type === 'radio');
+    const previews = root.querySelector('.purpose-preview');
+    const previewContent = previews.querySelector('.purpose-preview-content');
+    const incentive = root.querySelector('.purpose-incentive');
+    const schedule = root.querySelector('.purpose-schedule');
+    const scheduleContext = root.querySelector('.purpose-schedule-context');
+    const quoteLines = root.querySelector('.purpose-quote-lines');
+    const quoteStatus = root.querySelector('.purpose-quote-status');
+    const credit = root.querySelector('.purpose-credit');
+    let context = { venue: null, date: '', selections: [] };
+    let contextKey = '', invoiceHtml = '', creditHtmlCache = '', previewHtml = '';
+    let wantsCredit = !!draft.use_credit;
+
+    controls.forEach(input => {
+      if (input.type === 'radio') input.checked = input.value === (draft.booking_purpose || 'just_playing');
+      else if (draft[input.name] != null) input.value = draft[input.name];
+    });
+    root.classList.add('purpose-modal-host');
+
+    function selection() { return radios.find(input => input.checked)?.value || 'just_playing'; }
+    function trimmed(name) { return form.elements[name].value.trim(); }
+    function text(name) { return plainText(form.elements[name].value); }
+    function optionalNumber(name) { return form.elements[name].value === '' ? null : Number(form.elements[name].value); }
+
+    function read(report = false) {
+      const choice = selection();
+      const link = form.elements.reclub_url;
+      link.setCustomValidity(link.value && !safeReclubURL(link.value.trim()) ? 'Enter a valid HTTPS Reclub event link.' : '');
+      for (const name of ['title', 'event_name']) {
+        const input = form.elements[name];
+        input.setCustomValidity(input.value && !text(name) ? 'Enter a name.' : '');
+      }
+      const valid = report ? form.reportValidity() : controls.every(input => !input.willValidate || input.validity.valid);
+      if (!valid) return null;
+      if (choice === 'hosted_open_play') return { booking_purpose: choice, hosted_open_play: {
+        title: text('title'), reclub_url: safeReclubURL(link.value), player_fee: optionalNumber('player_fee'),
+        max_players: optionalNumber('max_players'), description: text('description')
+      } };
+      if (choice === 'private_event') return { booking_purpose: choice, private_event: {
+        event_type: trimmed('event_type'), event_name: text('event_name'), guest_count: optionalNumber('guest_count'),
+        special_requests: text('special_requests')
+      } };
+      return { booking_purpose: choice };
+    }
+
+    function preview() {
+      previews.hidden = selection() !== 'hosted_open_play';
+      if (previews.hidden) return;
+      const link = safeReclubURL(trimmed('reclub_url'));
+      const fee = optionalNumber('player_fee'), capacity = optionalNumber('max_players');
+      const title = text('title'), description = text('description');
+      const html = '<span class="purpose-preview-source">Hosted Open Play</span><strong class="purpose-preview-name">' + esc(title || 'Your Open Play title') + '</strong>' +
+        '<p>' + esc(context.venue?.name || '') + (context.date ? ' · ' + humanDate(context.date) : '') + '</p>' +
+        (context.selections.length ? '<ul class="purpose-schedule">' + scheduleHtml(context.selections, options) + '</ul>' : '') +
+        (fee !== null && form.elements.player_fee.validity.valid ? '<p>' + money(fee) + ' per player</p>' : '') +
+        (capacity && form.elements.max_players.validity.valid ? '<p>Host limit · ' + capacity + ' players</p>' : '') +
+        (description ? '<p>' + esc(description) + '</p>' : '') +
+        (link ? '<a class="purpose-reclub" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Join on Reclub ↗</a>' : '<span class="purpose-reclub" aria-disabled="true">Join on Reclub ↗</span>');
+      if (html !== previewHtml) { previewContent.innerHTML = html; previewHtml = html; }
+    }
+
+    function paintFields() {
+      root.querySelectorAll('[data-purpose-panel]').forEach(panel => {
+        panel.hidden = panel.dataset.purposePanel !== selection();
+        panel.querySelectorAll('input,select,textarea').forEach(input => { input.disabled = panel.hidden; });
+      });
+    }
+
+    function setContext(next) {
+      const config = next.venue?.booking_configuration || {};
+      const nextKey = JSON.stringify([next.venue?.id, next.venue?.name, next.date, config, next.selections.map(slot => [slot.court_id, slot.court_name, slot.start_time, slot.end_time])]);
+      if (nextKey === contextKey) return;
+      context = next;
+      contextKey = nextKey;
+      const showByPurpose = { just_playing: true, hosted_open_play: !!config.customer_hosted_open_play, private_event: !!config.private_event_booking };
+      radios.forEach(input => {
+        input.disabled = !showByPurpose[input.value];
+        input.closest('label').hidden = input.disabled;
+      });
+      if (!showByPurpose[selection()]) radios[0].checked = true;
+      incentive.hidden = !config.host_incentives || !config.host_incentive_description;
+      incentive.querySelector('p').textContent = config.host_incentive_description || '';
+      scheduleContext.textContent = next.venue?.name ? next.venue.name + ' · ' + humanDate(next.date) : '';
+      schedule.innerHTML = scheduleHtml(next.selections, options);
+      paintFields();
+      preview();
+    }
+
+    function paintInvoice(q, status) {
+      const row = (label, value, classes = '') => '<div class="summary-row ' + classes + '"><dt>' + esc(label) + '</dt><dd>' + value + '</dd></div>';
+      const fee = q && Number(q.private_event_fee);
+      const nextInvoice = row('Court rental', q ? money(q.court_rental_base_amount ?? q.base_amount) : '—') +
+        (Number(q?.discount_amount) > 0 ? row('Best eligible discount', '−' + money(q.discount_amount)) : '') +
+        (fee > 0 ? row('Private event fee', money(fee)) + (q.private_event_fee_description ? '<div class="purpose-fee-description"><dt class="sr-only">Fee description</dt><dd>' + esc(q.private_event_fee_description) + '</dd></div>' : '') : '') +
+        row('Total', q ? '<strong>' + money(q.amount) + '</strong>' : '—', 'purpose-total');
+      if (nextInvoice !== invoiceHtml) { quoteLines.innerHTML = nextInvoice; invoiceHtml = nextInvoice; }
+      if (quoteStatus.textContent !== status) quoteStatus.textContent = status;
+      quoteStatus.hidden = !status;
+      const nextCredit = q ? creditHtml(q.amount, 'bk-use-credit') : '';
+      if (nextCredit !== creditHtmlCache) {
+        credit.innerHTML = nextCredit;
+        creditHtmlCache = nextCredit;
+        const box = credit.querySelector('input');
+        if (box) box.checked = wantsCredit;
+      }
+    }
+
+    form.addEventListener('input', () => { paintFields(); preview(); onChange(); });
+    form.addEventListener('submit', event => event.preventDefault());
+    credit.addEventListener('change', event => { wantsCredit = event.target.checked; });
+
+    return {
+      setContext, read, paintInvoice,
+      useCredit: () => !!credit.querySelector('input')?.checked,
+      saveDraft: () => ({
+        ...Object.fromEntries(controls.filter(input => input.type !== 'radio').map(input => [input.name, input.value])),
+        booking_purpose: selection(), use_credit: wantsCredit
+      })
+    };
+  }
+
+  function label(purpose) { return purposes.find(row => row[0] === purpose)?.[1] || purposes[0][1]; }
+
+  function upcomingSlots(booking) {
+    return (booking.segments || []).filter(slot => slot.status === 'confirmed' && !global.PikolVenueUI.attendanceEnded(slot));
+  }
+
+  function ownedDetails(booking, c) {
+    if (!booking.booking_purpose || booking.booking_purpose === 'just_playing') return '';
+    const hosted = booking.hosted_open_play, event = booking.private_event;
+    const row = (key, value) => value === null || value === undefined || value === '' ? '' :
+      '<div class="summary-row"><dt>' + c.esc(key) + '</dt><dd>' + c.esc(value) + '</dd></div>';
+    const link = safeReclubURL(hosted?.reclub_url);
+    let action = link ? '<a class="btn btn-outline btn-sm" href="' + c.esc(link) + '" target="_blank" rel="noopener noreferrer">Open Reclub event ↗</a>' : '';
+    if (booking.status === 'confirmed' && hosted?.needs_reconfirmation && hosted.schedule_token) {
+      const upcoming = upcomingSlots(booking);
+      const dates = new Set(upcoming.map(slot => slot.booking_date)).size;
+      if (dates === 1) action = '<p>Your court schedule changed. Update the Reclub event, then confirm the new schedule to republish the listing.</p><button type="button" class="btn btn-outline btn-sm" data-reconfirm-reclub="' + Number(booking.id) + '">Confirm Reclub schedule</button>';
+      if (dates > 1) action = '<p>The listing is paused because the updated court schedule spans several dates. A Reclub listing requires a single booking date.</p>';
+    }
+    return '<section class="purpose-owned"><h3>' + label(booking.booking_purpose) + '</h3><dl class="summary-list">' +
+      (hosted ? row('Open Play title', hosted.title) + (hosted.player_fee != null ? row('Player fee on Reclub', c.money(hosted.player_fee)) : '') +
+        row('Host limit', hosted.max_players) : '') +
+      (event ? row('Event type', eventTypes.get(event.event_type)) + row('Event name', event.event_name) + row('Estimated guests', event.guest_count) +
+        row('Special requests', event.special_requests) : '') + '</dl>' + action + '</section>';
+  }
+
+  function reconcile(booking, c) {
+    const hosted = booking.hosted_open_play;
+    if (!booking.group_id || booking.status !== 'confirmed' || !hosted?.needs_reconfirmation || !hosted.schedule_token) return;
+    const upcoming = upcomingSlots(booking);
+    if (new Set(upcoming.map(slot => slot.booking_date)).size !== 1) return;
+    const dialog = c.modal({
+      title: 'Confirm the Reclub schedule',
+      body: '<p>Update your event in Reclub first, then confirm it reflects the court schedule below.</p><ul class="purpose-schedule purpose-confirm-schedule">' +
+        scheduleHtml(upcoming, c, true) + '</ul>' +
+        field('updated_reclub_url', 'Reclub event link', '<input FIELD class="input" type="url" maxlength="500" value="' + c.esc(hosted.reclub_url || '') + '" required>') +
+        '<label class="terms-check"><input type="checkbox" id="pikol-reclub-schedule-match"><span>The event on Reclub matches this schedule.</span></label>',
+      confirmText: 'Confirm schedule', initialFocus: '#pikol-purpose-updated_reclub_url',
+      onConfirm: async root => {
+        const link = root.querySelector('#pikol-purpose-updated_reclub_url');
+        const url = safeReclubURL(link.value.trim());
+        link.setCustomValidity(url ? '' : 'Enter a valid HTTPS Reclub event link.');
+        if (!link.reportValidity()) return false;
+        if (!root.querySelector('#pikol-reclub-schedule-match').checked) throw new Error('Confirm that Reclub matches the court schedule.');
+        await c.api('/api/booking-groups/' + Number(booking.group_id) + '/hosted-open-play/schedule', {
+          method: 'PUT', body: { reclub_url: url, confirmed_schedule_token: hosted.schedule_token }
+        });
+        await c.loadBookings();
+        c.refresh();
+        c.toast('Reclub schedule confirmed.', 'success');
+      }
+    });
+    dialog.host.classList.add('purpose-modal-host');
+  }
+
+  global.PikolBookingPurpose = { checkoutHtml, mount, safeReclubURL, ranges, label, ownedDetails, reconcile };
+})(window);

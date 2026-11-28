@@ -34,7 +34,7 @@ if (/Android/i.test(navigator.userAgent || '')) document.documentElement.classLi
 .admin-app .promo-image-actions .btn{white-space:normal}
 @media(max-width:620px){.admin-app .asset-card.booking-hero-asset{grid-template-columns:minmax(0,1fr)}.admin-app .booking-hero-asset .asset-preview{grid-column:1;grid-row:auto}.admin-app .booking-hero-asset .card-title,.admin-app .booking-hero-asset>p,.admin-app .booking-hero-asset>.input,.admin-app .booking-hero-asset>.row,.admin-app .booking-hero-asset .promo-preview-note{grid-column:1}.admin-app .court-promo-preview{max-height:250px}}
 </style>
-<link rel="stylesheet" href="admin-premium.css?v=119-openplay-groups-history-20261112" />
+<link rel="stylesheet" href="admin-premium.css?v=120-venue-booking" />
 
 <style id="pikol-payments-staff-two-card-v1">
 /* Visual-only: fit both existing summary cards across the Payments row for non-ADMIN staff. */
@@ -90,9 +90,9 @@ body.admin-app.role-ready #view-app{visibility:visible}
 <link rel="stylesheet" href="tournament-premium.css?v=67" />
 <script src="tournament-premium.js?v=74-system-audit"></script>
 <script src="tournament-command.js?v=67"></script>
-<link rel="stylesheet" href="venue-booking.css?v=89-responsive-v43">
-<script src="venue-ui.js?v=81-attendance-lock"></script>
-<script src="venue-admin.js?v=71"></script>
+<link rel="stylesheet" href="venue-booking.css?v=121-mobile-open-play">
+<script src="venue-ui.js?v=120-venue-booking"></script>
+<script src="venue-admin.js?v=72-venue-booking"></script>
 <link rel="stylesheet" href="mobile-fit.css?v=95-android-admin-global-scroll" />
 <link rel="stylesheet" href="universal-responsive.css?v=101-responsive-v2-rotation-20261015" />
 </head>
@@ -215,6 +215,12 @@ body.admin-app.role-ready #view-app{visibility:visible}
                 <option value="checkout_hold">Awaiting payment</option><option value="payment_submitted">Payment under review</option><option value="pending_approval">Pending approval</option><option value="confirmed">Confirmed</option><option value="expired">Expired checkout</option><option value="pending_payment">Payment required</option><option value="completed">Completed</option>
                 <option value="cancelled">Cancelled</option>
               </select>
+              <select class="select" id="bk-purpose" aria-label="Booking purpose">
+                <option value="">All booking purposes</option>
+                <option value="just_playing">Just Playing</option>
+                <option value="hosted_open_play">Customer-Hosted Open Play</option>
+                <option value="private_event">Private Event</option>
+              </select>
               <span class="mobile-date-field booking-date-field">
                 <input class="input" id="bk-date" aria-label="Booking date" type="date" style="min-width:160px" />
                 <span class="mobile-date-display" id="bk-date-display" aria-hidden="true">MM/DD/YY</span>
@@ -234,7 +240,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
             <section class="booking-schedule-group" id="bookings-upcoming-group">
               <div class="booking-group-head"><div><h3>Upcoming Games</h3><p>Nearest confirmed court schedules first.</p></div><span class="booking-group-count" id="bookings-upcoming-count">0</span></div>
               <div class="table-wrap"><table class="data bookings-table" data-mobile-cards="true">
-                <thead><tr><th>Reference</th><th>Client</th><th>Court</th><th>Date & time</th><th>Court Fee</th><th>Method</th><th>Payment status</th><th>Booking status</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Reference</th><th>Client</th><th>Court</th><th>Date & time</th><th>Booking total</th><th>Method</th><th>Payment status</th><th>Booking status</th><th>Actions</th></tr></thead>
                 <tbody id="bookings-upcoming-body"></tbody>
               </table></div>
             </section>
@@ -242,7 +248,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
             <section class="booking-schedule-group" id="bookings-past-group">
               <div class="booking-group-head"><div><h3>Past Games</h3><p>Most recently passed confirmed schedules first.</p></div><span class="booking-group-count" id="bookings-past-count">0</span></div>
               <div class="table-wrap"><table class="data bookings-table" data-mobile-cards="true">
-                <thead><tr><th>Reference</th><th>Client</th><th>Court</th><th>Date & time</th><th>Court Fee</th><th>Method</th><th>Payment status</th><th>Booking status</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Reference</th><th>Client</th><th>Court</th><th>Date & time</th><th>Booking total</th><th>Method</th><th>Payment status</th><th>Booking status</th><th>Actions</th></tr></thead>
                 <tbody id="bookings-past-body"></tbody>
               </table></div>
             </section>
@@ -250,7 +256,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
 
           <div id="bookings-standard-list" class="hidden">
             <div class="table-wrap"><table class="data bookings-table" data-mobile-cards="true">
-              <thead><tr><th>Reference</th><th>Client</th><th>Court</th><th>Date & time</th><th>Court Fee</th><th>Method</th><th>Payment status</th><th>Booking status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Reference</th><th>Client</th><th>Court</th><th>Date & time</th><th>Booking total</th><th>Method</th><th>Payment status</th><th>Booking status</th><th>Actions</th></tr></thead>
               <tbody id="bookings-body"></tbody>
             </table></div>
           </div>
@@ -687,7 +693,12 @@ body.admin-app.role-ready #view-app{visibility:visible}
           </div>
         </section>
 
-        <form class="settings-section hidden mt-5" id="set-booking"><div id="venue-pricing-editor"></div>
+        <form class="settings-section hidden mt-5" id="set-booking">
+          <section class="vg-booking-settings-entry" aria-labelledby="vg-booking-settings-title">
+            <div><h2 class="section-title" id="vg-booking-settings-title">Venue Booking Configuration</h2><p class="tiny muted">Manage customer hosting, private event fees, Smart Open Play options, and public booking privacy for each venue.</p></div>
+            <button class="btn btn-outline" type="button" id="vg-open-booking-settings">Configure venues</button>
+          </section>
+          <div id="venue-pricing-editor"></div>
           <h2 class="section-title" style="margin-bottom:16px">Booking rules</h2>
           <div class="grid cols-3" style="gap:0 18px">
             <div class="field"><label class="label" for="s-maximum_players">Maximum Number of Players</label><input class="input" id="s-maximum_players" data-key="maximum_players" type="number" min="1" max="10000" step="1" required></div>
@@ -982,8 +993,8 @@ body.admin-app.role-ready #view-app{visibility:visible}
 <div class="toast-host" id="toasts" role="status" aria-live="polite"></div>
 <div id="modal-root"></div>
 
-<link rel="stylesheet" href="openplay-smart.css?v=111-openplay-court-capacity-20261107">
-<script src="openplay-contest.js?v=119-openplay-groups-history-20261112"></script>
+<link rel="stylesheet" href="openplay-smart.css?v=121-mobile-open-play">
+<script src="openplay-contest.js?v=120-venue-booking"></script>
 <script src="openplay-upgrades.js?v=119-openplay-groups-history-20261112"></script>
 <link rel="stylesheet" href="openplay-upgrades.css?v=119-openplay-groups-history-20261112">
 <link rel="stylesheet" href="counter-bookings.css?v=116-admin-upgrades">
@@ -1163,7 +1174,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
   }
 
   function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); localStorage.setItem('pb_theme', t); }
-  applyTheme(localStorage.getItem('pb_theme') || 'light');
+  applyTheme(localStorage.getItem('pb_theme') || 'dark');
   document.addEventListener('click', function (e) {
     if (!e.target.closest('.theme-toggle')) return;
     applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
@@ -2647,7 +2658,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
     var input = $('#' + inputId), display = $('#' + displayId);
     if (input && display) display.textContent = shortDateDisplay(input.value, emptyText);
   }
-  ['#bk-q', '#bk-status', '#bk-date', '#bk-venue'].forEach(function (sel) {
+  ['#bk-q', '#bk-status', '#bk-date', '#bk-venue', '#bk-purpose'].forEach(function (sel) {
     $(sel).addEventListener('input', function () {
       if (sel === '#bk-date') syncDateDisplay('bk-date', 'bk-date-display', 'MM/DD/YY');
       clearTimeout(bkTimer); bkTimer = setTimeout(loadBookings, 260);
@@ -2657,23 +2668,50 @@ body.admin-app.role-ready #view-app{visibility:visible}
     $('#bk-venue').value = '';
     $('#bk-q').value = '';
     $('#bk-status').value = 'all';
+    $('#bk-purpose').value = '';
     $('#bk-date').value = '';
     syncDateDisplay('bk-date', 'bk-date-display', 'MM/DD/YY');
     loadBookings();
   };
   syncDateDisplay('bk-date', 'bk-date-display', 'MM/DD/YY');
 
+  var bookingPurposeLabels={ just_playing:'Just Playing', hosted_open_play:'Customer-Hosted Open Play', private_event:'Private Event' };
+  var privateEventLabels={
+    birthday_party:'Birthday Party',corporate_event:'Corporate Event',team_building:'Team Building',
+    family_gathering:'Family Gathering',private_party:'Private Party',other_event:'Other Event'
+  };
+  function bookingPurposeLabel(b) { return bookingPurposeLabels[b.booking_purpose] || bookingPurposeLabels.just_playing; }
   function bookingDetailsBody(b) {
     function rows(items) { return '<dl class="summary-list">' + items.map(function (item) { return '<div class="summary-row"><dt>' + esc(item[0]) + '</dt><dd>' + esc(item[1] == null ? '—' : item[1]) + '</dd></div>'; }).join('') + '</dl>'; }
     function section(icon, title, content) { return '<section class="detail-card"><h3 class="detail-card-head">' + adminIcon(icon) + esc(title) + '</h3>' + content + '</section>'; }
     var paid = Number(b.reservation_paid ?? (b.payment_record_status === 'verified' ? b.payment_amount : 0)) || 0;
     var balance = ['cancelled','rejected'].includes(b.status) ? '—' : money(Math.max(0, Number(b.amount||0) - Number(b.credit_used||0) - paid));
     var actions=bookingActions(b);
+    var eventFee=Number(b.private_event_fee)||0, purposeDetails=[];
+    var hosted=b.hosted_open_play, privateEvent=b.private_event, reclubLink='';
+    if(hosted){
+      purposeDetails.push(['Open Play title',hosted.title],['Declared player fee',hosted.player_fee==null?'—':money(hosted.player_fee)],
+        ['Declared capacity',hosted.max_players],['Public description',hosted.description]);
+      if(hosted.needs_reconfirmation)purposeDetails.push(['Reclub schedule','Waiting for the host to reconfirm the event link and schedule.']);
+      try {
+        var url=new URL(hosted.reclub_url);
+        if(url.protocol==='https:' && !url.port && !url.username && !url.password &&
+          ['reclub.co','discover.reclub.co'].includes(url.hostname)){
+          reclubLink='<a class="btn btn-outline btn-sm" href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">View Reclub event</a>';
+        }
+      }catch(_){}
+    }
+    if(privateEvent)purposeDetails.push(['Event type',privateEventLabels[privateEvent.event_type]],['Event name',privateEvent.event_name],
+      ['Estimated guests',privateEvent.guest_count],['Special requests',privateEvent.special_requests]);
     if(!b.group_id&&!b.counter_group_id&&b.status==='confirmed'&&staffCan('confirm_bookings'))actions.push('<button class="btn btn-outline btn-sm" data-resched="'+b.id+'">Reschedule</button>');
     if(b.counter_checkout_id&&b.status==='checkout_hold')actions.push('<button class="btn btn-primary" data-counter-payment="'+b.counter_checkout_id+'">Review Payment</button>');
     return window.PikolVenueUI.segmentsHtml(b,{humanTime,money,adminActions:staffCan('confirm_bookings')})+
       '<div class="counter-tools">'+actions.join('')+counterActions(b)+'</div><div class="booking-detail-intro"><span>Reference <strong>' + esc(b.reference) + '</strong></span>' + badge(b.status) + '</div><div class="booking-detail-grid">' +
-      section('court', 'Booking summary', rows([['Court',b.court_name],['Court amount',money(b.amount)],['PIKOL Credit used',Number(b.credit_used||0)>0?money(b.credit_used):'—'],['Balance due',balance]])) +
+      section('court', 'Booking summary', rows([['Court',b.court_name],['Booking purpose',bookingPurposeLabel(b)],
+        ['Court amount',money(Number(b.amount||0)-eventFee)],
+        ...(eventFee?[['Private event fee',money(eventFee)],['Fee description',b.private_event_fee_description],['Booking total',money(b.amount)]]:[]),
+        ['PIKOL Credit used',Number(b.credit_used||0)>0?money(b.credit_used):'—'],['Balance due',balance]])) +
+      (purposeDetails.length?section('calendar', bookingPurposeLabel(b), rows(purposeDetails)+reclubLink):'') +
       section('user', 'Customer information', rows([['Customer',b.player_name],['Type',b.customer_type==='guest'?'Guest (No Account)':'Registered Player'],['Email',b.player_email],['Contact',b.player_mobile || '—'],['Players',b.players]])) +
       section('calendar', 'Schedule details', rows([['Date',humanDate(b.booking_date)],['Time',window.PikolVenueUI.timeLabel(b,{humanTime})],...(b.extension_of_reference?[['Extends booking',b.extension_of_reference]]:[])])) +
       section('payments', 'Payment information', rows([['Method',String(b.payment_method || '—').toUpperCase()],['Payment status',String(b.payment_record_status || b.payment_status || 'none').replace(/_/g,' ')],['Payment amount',b.payment_amount == null ? '—' : money(b.payment_amount)]])) +
@@ -2698,7 +2736,8 @@ body.admin-app.role-ready #view-app{visibility:visible}
   }
   function bookingRowHtml(b) {
     return '<tr><td class="num">' + esc(b.reference) + '</td><td>' + esc(b.player_name) + '<div class="tiny muted">' +
-      esc(b.customer_type==='guest'?'Guest (No Account)':b.player_email) + '</div></td><td>' + esc(b.court_name) + '</td><td>' + humanDate(b.booking_date) +
+      esc(b.customer_type==='guest'?'Guest (No Account)':b.player_email) + '</div></td><td>' + esc(b.court_name) +
+      '<div class="booking-purpose-tag" data-booking-purpose="'+esc(b.booking_purpose||'just_playing')+'">'+esc(bookingPurposeLabel(b))+'</div></td><td>' + humanDate(b.booking_date) +
       '<div class="tiny muted num booking-time-range">' + window.PikolVenueUI.timeLabel(b,{humanTime}) + '</div></td><td>' +
       esc(money(b.amount)) + '</td><td>' + esc(b.payment_method ? b.payment_method.toUpperCase() : '—') +
       '</td><td>' + (b.payment_amount != null ? esc(money(b.payment_amount)) : '—') + '<div class="tiny">' +
@@ -2760,6 +2799,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
     var selectedStatus = $('#bk-status').value || 'all';
     if ($('#bk-q').value.trim()) p.set('q', $('#bk-q').value.trim());
     if (selectedStatus !== 'all') p.set('status', selectedStatus);
+    if ($('#bk-purpose').value) p.set('booking_purpose', $('#bk-purpose').value);
     if ($('#bk-date').value) p.set('date', $('#bk-date').value);
     else if(BOOKING_WINDOW==='today')p.set('date',bookingToday());
     else if(BOOKING_WINDOW==='upcoming'){
@@ -3608,7 +3648,8 @@ body.admin-app.role-ready #view-app{visibility:visible}
       ].map(adminMetric).join('');
       var details = $('#rp-breakdown');
       if (details) details.innerHTML = '<details class="admin-report-details"><summary>Financial &amp; booking breakdown</summary><dl class="admin-report-breakdown">' + [
-        ['Court booking payments collected', money(Math.max(0,Number(f.total_revenue||0)-Number(f.game_revenue||0)-Number(f.event_revenue||0)-Number(f.membership_revenue||0)))], ['Additional booking payments collected', money(f.game_revenue)],
+        ['Court rental payments collected', money(Math.max(0,Number(f.total_revenue||0)-Number(f.game_revenue||0)-Number(f.event_revenue||0)-Number(f.membership_revenue||0)-Number(f.private_event_fee_revenue||0)))], ['Additional booking payments collected', money(f.game_revenue)],
+        ['Private event fees collected', money(f.private_event_fee_revenue||0)],
         ['Event fees collected', money(f.event_revenue)], ['Membership fees collected', money(f.membership_revenue)],
         ['Cash collected', money(f.cash_revenue)], ['Digital payments collected', money(f.digital_revenue)],
         ['PIKOL Credit issued', money(f.pikol_credit_issued||0)], ['PIKOL Credit used', money(f.pikol_credit_used||0)], ['PIKOL Credit outstanding', money(f.pikol_credit_outstanding||0)],
@@ -3617,7 +3658,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
         ['Pending bookings', s.pending || 0], ['Rejected bookings', s.rejected || 0], ['Date range', d.from + ' → ' + d.to]
       ].map(function (item) { return '<div><dt>' + esc(item[0]) + '</dt><dd class="num">' + esc(item[1]) + '</dd></div>'; }).join('') + '</dl></details>';
       var venueNote=document.getElementById('rp-venue-note');if(!venueNote){venueNote=document.createElement('p');venueNote.id='rp-venue-note';venueNote.className='field-hint';document.getElementById('rp-venues').closest('section').append(venueNote);}venueNote.textContent=d.venue_finance_note||'Customer reservations count once; utilization uses actual court segments. Collections use the verified payment ledger.';
-      $('#rp-venues').innerHTML=(d.byVenue||[]).map(v=>'<tr><td>'+esc(v.name)+'</td><td>'+v.reservations+'</td><td>'+v.court_hours+'</td><td>'+money(v.booked_value)+'</td><td>'+money(v.cash_collected)+'<div class="tiny muted">Cash '+money(v.physical_cash_collected||0)+' · Digital '+money(v.digital_collected||0)+'</div></td><td>'+money(v.credit_applied)+'</td></tr>').join('')||'<tr><td colspan="6">No bookings in this date range.</td></tr>';
+      $('#rp-venues').innerHTML=(d.byVenue||[]).map(v=>'<tr><td>'+esc(v.name)+'</td><td>'+v.reservations+'</td><td>'+v.court_hours+'</td><td>'+money(v.booked_value)+'</td><td>'+money(v.cash_collected)+'<div class="tiny muted">Cash '+money(v.physical_cash_collected||0)+' · Digital '+money(v.digital_collected||0)+'</div>'+(v.private_event_fee_collected?'<div class="tiny muted">Includes '+money(v.private_event_fee_collected)+' in private event fees</div>':'')+'</td><td>'+money(v.credit_applied)+'</td></tr>').join('')||'<tr><td colspan="6">No bookings in this date range.</td></tr>';
       $('#rp-chart').innerHTML = AdminCharts.bars(d.byDay || [], {from: d.from, to: d.to, label: 'Bookings per day'});
       $('#rp-courts').innerHTML = AdminCharts.donut((d.byCourt || []).map(function (c) { return {name: c.name, total: c.revenue}; }), {label: 'Booked value by court', totalLabel: 'Booked value', format: money});
       var peak = d.peak || [], max = Math.max.apply(null, peak.map(function (x) { return Number(x.total) || 0; }).concat([1]));
@@ -3813,9 +3854,10 @@ body.admin-app.role-ready #view-app{visibility:visible}
       '<div class="op-schedule-preview"><span class="op3-label">Court schedule for the selected date</span>' +
       '<div id="op-availability" class="slot-availability"><span class="tiny muted">Choose a date and court to load the schedule.</span></div></div></div>' +
       '</section>' +
-      '<section class="op-preset-section" aria-label="Open Play gameplay configuration">' +
+      '<p id="op-venue-config-status" class="op3-small" role="status" hidden></p>' +
+      '<section class="op-preset-section" id="op-preset-section" aria-label="Open Play gameplay configuration">' +
       '<div class="field"><label class="label" for="op-preset">5. Open Play Preset *</label>' +
-      '<p class="op3-small">Choose a preset to automatically configure matching, partners, and court rotation.</p>' +
+      '<p class="op3-small" id="op-preset-help">Choose a preset to automatically configure matching, partners, and court rotation.</p>' +
       '<select class="input" id="op-preset">'+PikolOpenPlay.options(e)+'</select></div>' +
       PikolOpenPlay.paddleSettings(e) +
       '<div class="op-preset-guide" id="op-preset-guide" role="region" aria-label="Selected Open Play preset details" aria-live="polite"></div>' +
@@ -3829,6 +3871,9 @@ body.admin-app.role-ready #view-app{visibility:visible}
       '<div class="field"><label class="label" for="op-capacity">Maximum Players</label><input class="input" id="op-capacity" type="number" inputmode="numeric" min="1" max="200" step="1" value="'+(Number(e.capacity)||20)+'" aria-describedby="op-capacity-preview" />'+
       '<p class="op3-small" id="op-capacity-preview" aria-live="polite"></p><p class="op3-alert" id="op-capacity-warning" role="status" hidden></p></div>' +
       '</div>' +
+      '<div class="field"><div class="label">Player check-in</div>' +
+      '<label class="op3-chip"><input type="checkbox" id="op-checkin-qr-required" aria-describedby="op-checkin-qr-help"'+(Number(e.checkin_qr_required??1)===0?'':' checked')+'> Require venue QR check-in</label>' +
+      '<p class="op3-small" id="op-checkin-qr-help">Players use the venue’s 6-digit attendance code. Turn this off to give confirmed players a single Check in button on the event day.</p></div>' +
       '<div class="field"><label class="label" for="op-description">Description</label><textarea class="textarea" id="op-description" maxlength="2000">' + esc(e.description || '') + '</textarea></div>' +
       '<div class="field"><label class="label" for="op-poster">Poster image URL</label>' +
       '<input class="input" id="op-poster" maxlength="400" value="' + esc(e.poster_url || '') + '" placeholder="Automatically filled when you upload a poster" />' +
@@ -3844,7 +3889,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
       '<div><label class="op3-label" for="op-division-matching">Division Matching</label><select class="op3-select" id="op-division-matching">'+op3Opts([['strict','Same Division Only'],['adjacent','Same/Adjacent Divisions'],['flexible','Flexible (up to 2 levels)']],e.division_matching||'adjacent')+'</select></div>'+
       '<div><label class="op3-label" for="op-reg-mode">Registration Mode</label><select class="op3-select" id="op-reg-mode">'+op3Opts([['both','Individual + Fixed Pair'],['individual','Individual Only'],['pair','Fixed Pair Only']],e.registration_mode||'both')+'</select></div>'+
       '<div><label class="op3-label" for="op-pair-div">Fixed Partner Divisions</label><select class="op3-select" id="op-pair-div">'+op3Opts([['approval','Host Approval for Large Gaps'],['same','Same Division Only'],['adjacent','Same/Adjacent Divisions'],['any','Any Eligible Divisions']],e.pair_divisions||'approval')+'</select></div>'+
-      '<div><label class="op3-label" for="op-rotation">Court Rotation</label><select class="op3-select" id="op-rotation">'+op3Opts([['fair','Fair Smart Rotation'],['four_off','Four On / Four Off'],['winners_stay','Winners Stay (host controlled)']],e.rotation_mode||'fair')+'</select></div>'+
+      '<div><label class="op3-label" for="op-rotation">Court Rotation</label><select class="op3-select" id="op-rotation">'+op3Opts(Object.entries(PikolOpenPlay.rotationNames),e.rotation_mode||'fair')+'</select></div>'+
       '<div><label class="op3-label" for="op-warmup">Advance Warm-up Alert</label><select class="op3-select" id="op-warmup">'+op3Opts([['0','Disabled'],['1','One game ahead'],['2','Two games ahead']],String(e.warmup_games??1))+'</select></div>'+
       '<div><label class="op3-label" for="op-grace">Court Call Grace</label><select class="op3-select" id="op-grace">'+op3Opts([['2','2 minutes'],['3','3 minutes'],['5','5 minutes']],String(e.call_grace_minutes??3))+'</select></div>'+
       '<div><label class="op3-label" for="op-auto-dispatch">Next Court Dispatch</label><select class="op3-select" id="op-auto-dispatch">'+op3Opts([['1','Automatic when ready'],['0','Host assigns manually']],String(e.auto_dispatch??1))+'</select></div>'+
@@ -3871,6 +3916,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
     return {
       ...paddle,
       title: $('#op-title', host).value, entrance_fee: $('#op-fee', host).value || 0,
+      checkin_qr_required: Number($('#op-checkin-qr-required',host).checked),
       event_date: $('#op-date', host).value, start_time: $('#op-start', host).value, end_time: $('#op-end', host).value,
       contest:contest, capacity:PikolOpenPlay.readCapacity(host,validate),
       venue_id:Number($('#op-venue',host).value), court_ids: selectedCourts(host,'op-court'),
@@ -3903,7 +3949,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
     return {name:brand.facility_name,logo:(brand.logo_url||brand.app_logo_url)?assetUrl(brand.logo_url||brand.app_logo_url):''};
   }
   function wireOpenPlayUpgrade(host,event){
-    PikolOpenPlay.wire(host,money,event);
+    var applyVenueOptions=PikolOpenPlay.wire(host,money,event);
     $('#op-poster-generate',host).onclick=async function(){
       var button=this, values=readOpenPlayForm(host,false), id=event&&event.id;
       if(!values.title.trim()||!values.event_date||!values.start_time||!values.end_time||!values.venue_id||!values.court_ids.length){
@@ -3930,6 +3976,32 @@ body.admin-app.role-ready #view-app{visibility:visible}
       }catch(error){toast(error.message||'Unable to generate the poster.','error');}
       finally{busy(button,false);}
     };
+    return applyVenueOptions;
+  }
+
+  function wireNewOpenPlayOptions(host,apply) {
+    var venue=$('#op-venue',host),status=$('#op-venue-config-status',host),sequence=0;
+    async function load(){
+      var request=++sequence;
+      delete host.dataset.opConfigurationReady;
+      status.hidden=false;
+      apply(null);
+      status.textContent=venue.value?'Loading this venue’s Open Play options…':'Select a venue to see its Open Play options.';
+      if(!venue.value)return;
+      try {
+        var options=await api('/api/admin/open-play/venue-options?venue_id='+encodeURIComponent(venue.value));
+        if(request!==sequence||!host.isConnected)return;
+        apply(options);
+        if(options.presets.length){
+          host.dataset.opConfigurationReady='1';
+          status.hidden=true;
+        }else status.textContent='No compatible Open Play options are enabled for this venue.';
+      }catch(error){
+        if(request===sequence&&host.isConnected)status.textContent=error.message;
+      }
+    }
+    venue.addEventListener('change',load);
+    load();
   }
 
   function openPlayMobileCapacity(e) {
@@ -3958,7 +4030,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
       $$('[data-op-bucket]').forEach(function(button){var bucket=button.dataset.opBucket;button.setAttribute('aria-selected',String(bucket===OP_BUCKET));button.textContent=(bucket==='active'?'Active & Upcoming':'Event History')+' ('+rows.filter(function(e){return (!selected||String(e.venue_id)===selected)&&e.management_bucket===bucket;}).length+')';});
       $('#openplay-body').innerHTML = rows.filter(function(e){return (!selected||String(e.venue_id)===selected)&&(e.management_bucket||'active')===OP_BUCKET;}).map(function (e) {
         var vis = e.published ? badge('Published', 'badge-approved') : badge('Hidden', 'badge-pending');
-        return '<tr role="link" tabindex="0" data-card-nav data-op-regs="'+e.id+'" aria-label="Open '+esc(e.title)+'"><td>' + esc(e.title) + (e.completion_review_reason?'<div class="tiny op-history-reason">'+esc(e.completion_review_reason)+'</div>':'') + (e.capacity ? '<div class="tiny muted">Capacity ' + e.capacity + '</div>' : '') + '</td>' +
+        return '<tr role="link" tabindex="0" data-card-nav data-op-regs="'+e.id+'" aria-label="Open '+esc(e.title)+'"><td>' + esc(e.title) + (e.completion_review_reason?'<div class="tiny op-history-reason">'+esc(e.completion_review_reason)+'</div>':'') + (e.capacity ? '<div class="tiny muted">Capacity ' + e.capacity + '</div>' : '') + '<div class="tiny muted">'+(Number(e.checkin_qr_required??1)===0?'One-tap check-in':'Venue QR required')+'</div></td>' +
           '<td>' + dateCell(e.event_date) + '</td><td>' + timeCell(e.start_time, e.end_time, e.event_date) + '</td>' +
           '<td class="num">' + esc(money(e.entrance_fee)) + '</td><td><strong>' + esc(e.venue_name||e.location||'—') + '</strong><div class="tiny muted">'+esc(e.court_name||'—')+'</div></td>' +
           '<td class="num"><span class="op-capacity-desktop">' + (e.full?'FULL — ':'') + esc(PikolOpenPlay.capacitySummary(e)) + '</span>' + openPlayMobileCapacity(e) + (e.registration_closed_reason?'<div class="tiny muted">'+esc(e.registration_closed_reason)+'</div>':'') + '</td>' +
@@ -3991,13 +4063,14 @@ body.admin-app.role-ready #view-app{visibility:visible}
     var host = modal({
       title: 'New Open Play event', wide: true, confirmText: 'Create event', body: openPlayForm(),
       onConfirm: function (h) {
+        if(h.dataset.opConfigurationReady!=='1')throw new Error($('#op-venue-config-status',h).textContent);
         return api('/api/admin/open-play', { method: 'POST', body: readOpenPlayForm(h) })
           .then(function () { toast('Open Play event created.', 'success'); loadOpenPlay(); });
       }
     });
     wireEventVenue(host,'op',{});
     wirePosterUpload(host);
-    wireOpenPlayUpgrade(host,null);
+    wireNewOpenPlayOptions(host,wireOpenPlayUpgrade(host,null));
     wireOpenPlayAvailability(host, null);
     }).catch(function (e) { toast(e.message, 'error'); })
       .finally(function () { busy(button, false); });
@@ -4389,7 +4462,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
   };
 
   /* ---------- In-Charge PWA push ---------- */
-  var ADMIN_SW_VERSION='119-openplay-groups-history-20261112';
+  var ADMIN_SW_VERSION='121-mobile-open-play';
   var PUSH_PREP={reg:null,publicKey:null,serverStatus:null,ready:false,error:null,promise:null};
   function b64ToUint8(s){s=String(s||'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var raw=atob(s),a=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);return a;}
   function bytesEqual(a,b){if(!a||!b)return false;var x=new Uint8Array(a),y=new Uint8Array(b);if(x.length!==y.length)return false;for(var i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true;}
@@ -5463,6 +5536,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
       root.innerHTML='<div class="op3-top"><div><h2>'+esc(v.event.title)+'</h2><p class="op3-meta">'+esc(v.event.playing_mode==='division'?'Division-Based':'Open Mix')+' · '+esc(v.event.division_matching)+' matching</p></div><span class="op3-pulse">● LIVE</span></div>'+
       '<div class="op3-stats"><div class="op3-stat"><b>'+courts.length+'</b><small>Courts</small></div><div class="op3-stat"><b>'+waiting.filter(x=>x.state==='ready'&&!quotaMet(x)).length+'</b><small>Ready</small></div><div class="op3-stat"><b>'+games.length+'</b><small>Playing / Called</small></div></div>'+
       '<p class="op3-small">'+esc(PikolOpenPlay.capacitySummary(v.event))+'</p>'+
+      '<p class="op3-small">'+(Number(v.event.checkin_qr_required??1)===0?'Confirmed players can check in directly from their Live Queue.':'Players use the venue QR and attendance code to check in.')+'</p>'+
       (v.event.registration_closed_reason?'<p class="op3-alert">'+esc(v.event.registration_closed_reason)+'</p>':'')+
       PikolOpenPlay.board(contest,esc,money,true,isAdmin())+
       (contest?'':'<p class="op3-small op3-auto-status">'+(Number(v.event.auto_dispatch)===1&&(v.rack||v.event.rotation_mode!=='winners_stay')?'⚡ Automatic next-court calling is enabled during this session.':'Host-controlled calling is enabled. Tap Call Next Group for each free court.')+'</p>')+

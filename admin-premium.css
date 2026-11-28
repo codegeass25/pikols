@@ -1,8 +1,8 @@
 /* PIKOL Admin — tropical club console. All rules stay inside the admin app. */
 body.admin-app {
   --admin-green: #005345;
-  --admin-deep: #002d2e;
-  --admin-lime: #c3fa38;
+  --admin-deep: #1e2e3e;
+  --admin-lime: #c4ff38;
   --admin-blue: #0875dc;
   --brand-primary: #008963;
   --brand-primary-hover: #006c50;
@@ -63,10 +63,10 @@ body.admin-app .sidebar {
   border-right: 1px solid #ffffff12;
   padding: 23px 8px 280px;
   gap: 0;
-  background: radial-gradient(ellipse at 15% 0,#0d5750a6,transparent 55%), #002c2e;
+  background: #1e2e3e;
   color: #f6fffe;
   scrollbar-width: thin;
-  scrollbar-color: #32665e transparent;
+  scrollbar-color: #536c80 transparent;
 }
 body.admin-app .sidebar > :not(.admin-sidebar-art) { position: relative; z-index: 1; }
 body.admin-app .sidebar .brand { flex-direction: column; align-items: flex-start; gap: 5px; padding: 0 24px 20px; }
@@ -89,7 +89,7 @@ body.admin-app .sidebar .nav-item {
 }
 body.admin-app .sidebar .nav-item .ico { display: grid; place-items: center; width: 24px; font-size: 20px; flex: 0 0 24px; }
 body.admin-app .sidebar .nav-item:hover { color: #fff; background: #ffffff0d; }
-body.admin-app .sidebar .nav-item.is-active { color: var(--admin-lime); background: #12565b9c; }
+body.admin-app .sidebar .nav-item.is-active { color: var(--admin-lime); background: #304558; }
 body.admin-app .sidebar .nav-item.is-active::before { content: ''; position: absolute; width: 4px; background: var(--admin-lime); border-radius: 0 5px 5px 0; left: -8px; top: 1px; bottom: 1px; }
 body.admin-app .sidebar .nav-item .pill { padding: 2px 6px; min-width: 19px; font-size: 9px; text-align: center; color: #082f2c; background: var(--admin-lime); }
 body.admin-app .sidebar .sidebar-actions { margin: 24px 15px 0 !important; padding-top: 22px; border-top: 1px solid #d9fff328; gap: 8px; }
@@ -97,7 +97,7 @@ body.admin-app .sidebar .sidebar-actions .btn { justify-content: flex-start; col
 body.admin-app .sidebar .sidebar-actions .btn:hover { background: #ffffff0d; color: var(--admin-lime); }
 body.admin-app .admin-sidebar-art { position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; height: 290px; overflow: hidden; pointer-events: none; }
 body.admin-app .admin-sidebar-art img { width: 100%; height: 100%; object-fit: cover; object-position: 67% center; }
-body.admin-app .admin-sidebar-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#002c2e,transparent 35%,#002c2e24 70%,#002c2ec9); }
+body.admin-app .admin-sidebar-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#1e2e3e,transparent 35%,#1e2e3e24 70%,#1e2e3ec9); }
 body.admin-app .admin-sidebar-art span { position: absolute; z-index: 1; bottom: 23px; left: 28px; margin: 0; color: #fff; font-size: 10px; line-height: 1.85; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; }
 
 /* Persistent toolbar and photographic heading */
@@ -583,15 +583,16 @@ body.admin-app #page-players .players-table .admin-player-cell > span:last-child
 
 /* Night mode preserves readable status and input contrast. */
 [data-theme="dark"] body.admin-app {
-  --brand-background: #10272d; --surface: #17343b; --surface-2: #1c3d44; --surface-3: #23474f;
-  --text-primary: #edf7fb; --text-secondary: #b6ccd8; --text-muted: #91adbb;
-  --border: #294953; --border-strong: #3a5d65; --brand-primary-soft: #164f42;
-  --admin-green: #008b71; --admin-blue: #8fcaff; --overlay: #02191bbd;
+  --brand-background: #1a2631; --surface: #243240; --surface-2: #283947; --surface-3: #354553;
+  --text-primary: #f1f5f9; --text-secondary: #a6bacb; --text-muted: #94aabd;
+  --border: #3c5265; --border-strong: #58748b; --brand-primary-soft: #2c4152;
+  --admin-green: #38596f; --admin-blue: #9acdf1; --overlay: #101b27bb;
   --success: #61dfaa; --danger: #ff8198; --warning: #f4c676; --info: #91caff;
 }
 [data-theme="dark"] body.admin-app :is(.stat-card .label,table.data th,table.data td:first-child) { color: #c1d7e4; }
 [data-theme="dark"] body.admin-app .stat-card { border-color: var(--border); }
-[data-theme="dark"] body.admin-app table.data tbody tr:hover { background: #20444a; }
+[data-theme="dark"] body.admin-app :is(.subnav-item.is-active, .subnav-item:hover, .tab[aria-selected="true"], .event-hub-cta) { color: #c4ff38; }
+[data-theme="dark"] body.admin-app table.data tbody tr:hover { background: #2e4456; }
 [data-theme="dark"] body.admin-app .stat-card .stat-icon { background: #175e48; color: #76e7be; }
 [data-theme="dark"] body.admin-app .stat-card:nth-child(2) .stat-icon { background: #5b4b20; color: #f3d584; }
 [data-theme="dark"] body.admin-app .stat-card:nth-child(3) .stat-icon { background: #174c6e; color: #a0d5ff; }
@@ -1217,4 +1218,80 @@ body.admin-app #nav-registration-count { margin-left: auto; }
 }
 @media screen and (min-width:1025px) {
   body.admin-app #page-openplay .op-mobile-capacity {display:none}
+}
+
+body.admin-app .vg-booking-settings-entry {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  padding:16px;
+  margin-bottom:20px;
+  border:1px solid var(--border);
+  border-radius:16px;
+  background:var(--surface-2);
+}
+body.admin-app .vg-booking-settings-entry p {margin:4px 0 0}
+body.admin-app .vg-booking-config-dialog {width:min(940px,calc(100% - 24px))}
+body.admin-app .vg-booking-config-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+}
+body.admin-app .vg-booking-config-smart {grid-column:1 / -1}
+body.admin-app .vg-booking-config-smart > .vg-booking-config-grid:first-of-type {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+body.admin-app .vg-booking-config fieldset {
+  min-width:0;
+  margin:0;
+  padding:12px;
+  border:1px solid var(--border-strong);
+  border-radius:16px;
+  background:var(--surface-2);
+}
+body.admin-app .vg-booking-config fieldset fieldset {background:var(--surface)}
+body.admin-app .vg-booking-config legend {
+  padding:0 8px;
+  color:var(--text-primary);
+  font-weight:700;
+}
+body.admin-app .vg-booking-config .vg-field {margin:8px 0 0}
+body.admin-app .vg-booking-config-defaults {margin:8px 0}
+body.admin-app .vg-booking-switch {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:38px;
+  cursor:pointer;
+}
+body.admin-app .vg-booking-switch input {width:17px;height:17px;flex:none;accent-color:var(--brand-primary)}
+body.admin-app .vg-booking-config-dialog [data-config-status]:empty {display:none}
+body.admin-app :is(.vg-booking-config,#op-advanced,#op-contest-section,#op-preset-section,#op-preset-guide)[hidden] {display:none!important}
+body.admin-app .booking-purpose-tag {
+  width:fit-content;
+  padding:2px 7px;
+  margin-top:5px;
+  font-size:11px;
+  font-weight:650;
+  border:1px solid var(--border-strong);
+  border-radius:7px;
+  color:var(--text-secondary);
+  background:var(--surface-2);
+}
+body.admin-app .booking-purpose-tag[data-booking-purpose="hosted_open_play"] {
+  border-color:#509dd0;
+  color:var(--text-primary);
+  background:color-mix(in srgb,#509dd0 17%,var(--surface));
+}
+body.admin-app .booking-purpose-tag[data-booking-purpose="private_event"] {
+  border-color:#a58aba;
+  color:var(--text-primary);
+  background:color-mix(in srgb,#a58aba 17%,var(--surface));
+}
+@media (max-width:650px) {
+  body.admin-app .vg-booking-config-grid,
+  body.admin-app .vg-booking-config-smart > .vg-booking-config-grid:first-of-type {grid-template-columns:minmax(0,1fr)}
+  body.admin-app .vg-booking-switch {min-height:44px}
 }

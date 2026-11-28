@@ -78,6 +78,40 @@
 #recovery-message.is-error{font-weight:700}
 #recovery-resend{margin-top:10px}
 .recovery-navigation{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+
+/* The player Live Queue sits inside the booking site's slate dialog in dark mode. */
+[data-theme="dark"] #op3-player-live {
+  color: var(--text-primary, #f1f5f9);
+}
+[data-theme="dark"] #op3-player-live :is(.op3-meta, .op3-small, .op3-stat small, .op3-empty) {
+  color: var(--text-secondary, #b6c8d6);
+}
+[data-theme="dark"] #op3-player-live :is(.op3-pulse, .op3-court-head span) {
+  color: #b9eb91;
+}
+[data-theme="dark"] #op3-player-live :is(.op3-stat, .op3-court-card, .op3-row, .op3-empty) {
+  background: var(--surface-2, #283947);
+  border: 1px solid var(--border, #3c5265);
+}
+[data-theme="dark"] #op3-player-live .op3-alert {
+  color: #e1f4df;
+  background: #293e35;
+  border-color: #52755a;
+}
+[data-theme="dark"] #op3-player-live .op3-btn.secondary,
+[data-theme="dark"] #op3-player-live #op3-venue-code {
+  color: var(--text-primary, #f1f5f9);
+  background: var(--surface-2, #283947);
+  border: 1px solid var(--border, #3c5265);
+}
+[data-theme="dark"] #op3-player-live #op3-venue-code::placeholder {
+  color: var(--text-secondary, #b6c8d6);
+}
+[data-theme="dark"] #op3-player-live [data-op3-checkin] {
+  color: #203118;
+  background: var(--premium-lime, #c4ff38);
+}
+#op3-player-live :is([data-op3-checkin], #op3-venue-code) { min-height: 44px; }
 #password-recovery [hidden],#password-recovery[hidden],.op-paddle-settings[hidden]{display:none!important}
 .payment-hold-notice{margin:10px 0;padding:11px;border:1px solid var(--border,#aabeb5);border-radius:10px;overflow-wrap:anywhere}
 .payment-hold-notice p{margin:4px 0 0}

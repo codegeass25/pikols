@@ -11,7 +11,15 @@
     }
     function render(){
       host.innerHTML='<div class="vg-admin-toolbar"><p class="muted">Manage venues, court schedules, rates and galleries.</p><button class="btn btn-primary btn-sm" data-new-venue>＋ Add venue</button></div>'+venues.map(v=>'<details class="vg-venue-card" data-venue-card="'+v.id+'"'+(selected===v.id?' open':'')+'><summary><span class="vg-admin-venue-title"><img src="'+esc(UI.photoUrl(v.card_thumbnail_url||v.card_image_url,'venue',c.assetUrl))+'" '+UI.fallbackAttr('venue')+' width="86" height="58" alt=""><span><strong>'+esc(v.name)+'</strong><small>'+esc(v.address||'Address not configured')+'</small></span></span><span class="badge">'+v.court_count+' courts · '+esc(v.status)+'</span></summary><div class="vg-venue-content"><div class="vg-admin-toolbar"><p class="tiny muted">'+esc(v.description||'')+'</p><button class="btn btn-outline btn-sm" data-edit-venue="'+v.id+'">Venue Settings</button><button class="btn btn-outline btn-sm vg-delete-venue" data-delete-venue="'+v.id+'">Delete Venue</button></div>'+courts.filter(ct=>ct.venue_id===v.id).map(ct=>'<article class="vg-court-row">'+'<img src="'+esc(UI.photoUrl(ct.thumbnail_url||ct.image_url,'court',c.assetUrl))+'" '+UI.fallbackAttr('court')+' alt="" width="76" height="60" loading="lazy">'+'<div class="vg-court-title"><strong>'+esc(ct.name)+'</strong><small>'+esc(ct.surface||'Surface not set')+' · '+esc(ct.status)+'</small><span class="vg-rate-tag">'+(ct.use_custom_pricing?(ct.legacy_pricing_json?'Preserved legacy pricing':'Custom court pricing'):'Inherits global pricing')+'</span></div><div class="vg-court-actions"><button class="btn btn-outline btn-sm" data-config-court="'+ct.id+'">Settings</button><button class="btn btn-outline btn-sm" data-court-times="'+ct.id+'">Time Slots</button><button class="btn btn-outline btn-sm" data-gallery-manage="'+ct.id+'">Photos ('+(ct.images||[]).length+')</button></div></article>').join('')+'<button class="btn btn-outline btn-sm" data-new-venue-court="'+v.id+'">＋ Add court here</button></div></details>').join('');
-      host.querySelectorAll('details[data-venue-card]').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)selected=Number(d.dataset.venueCard);}));
+      host.querySelectorAll('details[data-venue-card]').forEach(d=>{
+        const bookingButton=document.createElement('button');
+        bookingButton.type='button';
+        bookingButton.className='btn btn-outline btn-sm';
+        bookingButton.dataset.bookingConfiguration=d.dataset.venueCard;
+        bookingButton.textContent='Booking Configuration';
+        d.querySelector('[data-edit-venue]').after(bookingButton);
+        d.addEventListener('toggle',()=>{if(d.open)selected=Number(d.dataset.venueCard);});
+      });
     }
     function saveButton(d,fn){
       const button=d.querySelector('[data-save]');button.onclick=async()=>{button.disabled=true;try{await fn();d.close();await load();toast('Saved.','success');c.signal();}catch(e){toast(e.message,'error');}finally{button.disabled=false;}};
@@ -21,6 +29,132 @@
       bindPreview(d,'v-photo','v-photo-preview');
       saveButton(d,async()=>{const body={name:value(d,'v-name'),address:value(d,'v-address'),description:value(d,'v-description'),maps_url:value(d,'v-maps'),location_label:value(d,'v-location'),display_order:Number(value(d,'v-order')),status:value(d,'v-status')};const saved=await api('/api/admin/venues'+(v.id?'/'+v.id:''),{method:v.id?'PUT':'POST',body});selected=saved.id;
         const file=d.querySelector('#v-photo')?.files[0];if(file){try{const raw=await readFile(file),data=await UI.optimize(raw,'venue');await api('/api/admin/venues/'+saved.id+'/image',{method:'POST',body:{data,mime:data.slice(5,data.indexOf(';'))}});}catch(error){toast('Venue saved but image upload failed. Retry from Venue Settings. '+error.message,'warning');}}});
+    }
+    async function openBookingConfiguration(initialVenue) {
+      const openPlay=global.PikolOpenPlay;
+      const smartChoices={presets:openPlay.names,stacking_methods:openPlay.methodNames,rotation_modes:openPlay.rotationNames};
+      const option=(key,label)=>'<option value="'+esc(key)+'">'+esc(label)+'</option>';
+      const check=(name,label,checked)=>'<label class="vg-booking-switch"><input type="checkbox" name="'+name+'"'+(checked?' checked':'')+'><span>'+esc(label)+'</span></label>';
+      const select=(name,label,choices)=>'<label class="vg-field"><span>'+esc(label)+'</span><select class="select" name="'+name+'">'+choices+'</select></label>';
+      const number=(name,label,min,max,step,val)=>'<label class="vg-field"><span>'+esc(label)+'</span><input class="input" name="'+name+'" type="number" inputmode="'+(step===1?'numeric':'decimal')+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(val??'')+'"></label>';
+      const description=(name,label,val)=>'<label class="vg-field"><span>'+esc(label)+'</span><input class="input" maxlength="300" name="'+name+'" value="'+esc(val)+'"></label>';
+      const d=UI.dialog('Venue Booking Configuration',
+        select('venue_id','Venue','')+'<p class="muted tiny" role="status" data-config-status>Loading venues…</p>'+
+        '<form class="vg-booking-config" hidden></form>');
+      d.classList.add('vg-booking-config-dialog');
+      d.setAttribute('aria-label','Venue Booking Configuration');
+      const form=d.querySelector('form'), venue=d.querySelector('[name=venue_id]'), status=d.querySelector('[data-config-status]');
+      let sequence=0;
+      const input=name=>form.elements.namedItem(name);
+      function selectedOptions() {
+        return Object.fromEntries(Object.entries(smartChoices).map(([group,choices])=>[group,
+          Object.fromEntries(Object.keys(choices).map(key=>[key,input(group+'-'+key).checked]))]));
+      }
+      function syncDefault(selected) {
+        const presets=openPlay.venuePresetChoices(selectedOptions());
+        const control=input('default_preset');
+        control.replaceChildren(...(presets.length?presets.map(key=>new Option(openPlay.names[key],key)):
+          [new Option('No compatible preset','')]));
+        if(presets.includes(selected))control.value=selected;
+        control.disabled=!presets.length;
+      }
+      function paint(config) {
+        const smart=config.smart_open_play;
+        const groups=[
+          ['presets','Open Play presets'],['stacking_methods','Paddle Stacking methods'],['rotation_modes','Court rotation modes']
+        ];
+        form.innerHTML='<div class="vg-booking-config-grid"><fieldset><legend>Customer hosting</legend>'+
+          check('customer_hosted_open_play','Allow customer-hosted Open Play',config.customer_hosted_open_play)+
+          check('host_incentives','Enable host incentives',config.host_incentives)+
+          description('host_incentive_description','Host incentive description',config.host_incentive_description)+
+          '</fieldset><fieldset><legend>Private events</legend>'+
+          check('private_event_booking','Allow private event booking',config.private_event_booking)+
+          check('private_event_fee_enabled','Enable a one-time private event fee',config.private_event_fee_enabled)+
+          number('private_event_fee_amount','Private event fee (₱)',0,99999999.99,0.01,config.private_event_fee_amount)+
+          description('private_event_fee_description','Fee description',config.private_event_fee_description)+
+          '</fieldset><fieldset class="vg-booking-config-smart"><legend>Smart Open Play</legend>'+
+          '<div class="vg-booking-config-grid">'+groups.map(([group,label])=>
+            '<fieldset><legend>'+esc(label)+'</legend>'+Object.entries(smartChoices[group]).map(([key,name])=>
+              check(group+'-'+key,name,smart[group][key])).join('')+'</fieldset>').join('')+'</div>'+
+          '<div class="vg-booking-config-grid vg-booking-config-defaults">'+
+          select('default_preset','Default preset','')+
+          number('default_counted_games','Default counted games per player',1,96,1,smart.default_counted_games)+
+          '</div><div class="vg-booking-config-grid">'+
+          check('show_preset_descriptions','Show preset descriptions',smart.show_preset_descriptions)+
+          check('show_advanced_settings','Show Advanced Settings',smart.show_advanced_settings)+
+          check('contest_mode_available','Allow Contest Mode',smart.contest_mode_available)+
+          '</div></fieldset><fieldset class="vg-booking-config-smart"><legend>Public booking privacy</legend>'+
+          select('customer_name_visibility','Customer name on public booking cards',
+            option('hidden','Hide customer name')+option('first_name','Display first name only')+option('full_name','Display full name'))+
+          '<p class="tiny muted">Enable public name display only when the venue’s privacy policy and customer notice allow it.</p>'+
+          '</fieldset></div><div class="vg-dialog-actions"><button type="button" class="btn btn-outline" data-close-config>Close</button>'+
+          '<button class="btn btn-primary" type="submit">Save configuration</button></div>';
+        input('customer_name_visibility').value=config.customer_name_visibility;
+        syncDefault(smart.default_preset);
+        form.querySelector('[data-close-config]').onclick=()=>d.close();
+        form.hidden=false;
+      }
+      function endpoint(){return '/api/admin/venues/'+encodeURIComponent(venue.value)+'/booking-configuration';}
+      async function loadConfiguration() {
+        const request=++sequence;
+        form.hidden=true;
+        status.textContent='Loading venue settings…';
+        try {
+          const configuration=await api(endpoint());
+          if(request!==sequence||!d.open)return;
+          paint(configuration);
+          status.textContent='';
+        } catch(error) {
+          if(request===sequence&&d.open)status.textContent=error.message;
+        }
+      }
+      venue.onchange=loadConfiguration;
+      form.onchange=event=>{
+        if(event.target.type==='checkbox')syncDefault(input('default_preset').value);
+      };
+      form.onsubmit=async event=>{
+        event.preventDefault();
+        const save=form.querySelector('[type=submit]');
+        const flags=['customer_hosted_open_play','host_incentives','private_event_booking','private_event_fee_enabled'];
+        const checks=names=>Object.fromEntries(names.map(name=>[name,input(name).checked]));
+        const draft={
+          ...checks(flags),
+          host_incentive_description:input('host_incentive_description').value,
+          private_event_fee_amount:Number(input('private_event_fee_amount').value),
+          private_event_fee_description:input('private_event_fee_description').value,
+          customer_name_visibility:input('customer_name_visibility').value,
+          smart_open_play:{
+            ...selectedOptions(),
+            ...checks(['show_preset_descriptions','show_advanced_settings','contest_mode_available']),
+            default_preset:input('default_preset').value||null,
+            default_counted_games:input('default_counted_games').valueAsNumber||null
+          }
+        };
+        save.disabled=venue.disabled=true;
+        try {
+          await api(endpoint(),{method:'PUT',body:draft});
+          status.textContent='Configuration saved.';
+          toast('Venue booking configuration saved.','success');
+          c.signal();
+        } catch(error) {
+          status.textContent=error.message;
+          toast(error.message,'error');
+        } finally {
+          save.disabled=venue.disabled=false;
+        }
+      };
+      venue.disabled=true;
+      try {
+        const choices=(await api('/api/admin/venues')).filter(row=>row.status!=='archived'&&!row.deleted_at);
+        if(!d.open)return;
+        if(!choices.length){status.textContent='Add a venue before configuring booking settings.';return;}
+        venue.replaceChildren(...choices.map(row=>new Option(row.name,String(row.id))));
+        if(choices.some(row=>row.id===initialVenue))venue.value=String(initialVenue);
+        venue.disabled=false;
+        await loadConfiguration();
+      } catch(error) {
+        if(d.open)status.textContent=error.message;
+      }
     }
     async function deleteVenue(v) {
       try {
@@ -79,12 +213,14 @@
       if(e.target.closest('[data-new-venue]'))venueDialog();
       const remove=e.target.closest('[data-delete-venue]');if(remove)deleteVenue(venues.find(v=>v.id===Number(remove.dataset.deleteVenue)));
       const v=e.target.closest('[data-edit-venue]');if(v)venueDialog(venues.find(vn=>vn.id===Number(v.dataset.editVenue)));
+      const booking=e.target.closest('[data-booking-configuration]');if(booking)openBookingConfiguration(Number(booking.dataset.bookingConfiguration));
       const n=e.target.closest('[data-new-venue-court]');if(n)courtDialog({},Number(n.dataset.newVenueCourt));
       const ct=e.target.closest('[data-config-court]');if(ct)courtDialog(courts.find(c=>c.id===Number(ct.dataset.configCourt)));
       const slots=e.target.closest('[data-court-times]');if(slots)slotDialog(courts.find(c=>c.id===Number(slots.dataset.courtTimes)));
       const gallery=e.target.closest('[data-gallery-manage]');if(gallery)galleryDialog(courts.find(c=>c.id===Number(gallery.dataset.galleryManage)));
     });
     document.getElementById('btn-new-court').onclick=()=>courtDialog();
+    document.getElementById('vg-open-booking-settings').onclick=()=>openBookingConfiguration();
     async function loadPricing(){
       const ps=await api('/api/pricing');periods=ps.periods;const box=document.getElementById('venue-pricing-editor');
       box.innerHTML='<div class="vg-admin-toolbar"><div><h3>Court Pricing · Three Periods</h3><p class="tiny muted">Active global configuration · Asia/Manila · Default inheritance for new courts</p></div><span class="badge">ACTIVE</span></div><div class="vg-pricing-hours">'+field('vg-open','Opening time',ps.open_time,'time')+field('vg-close','Closing time (00:00 = midnight)',ps.close_time,'time')+'</div><div class="vg-pricing-table"><div class="vg-pricing-row vg-pricing-heading"><span>Period label</span><span>Start</span><span>End</span><span>Hourly rate · PHP</span></div>'+ps.periods.map(p=>'<div class="vg-pricing-row" data-period="'+p.id+'">'+field('label-'+p.id,'Label',p.label)+field('start-'+p.id,'Start',p.start,'time')+field('end-'+p.id,'End',p.end,'time')+field('global-rate-'+p.id,'Rate',p.rate,'number')+'</div>').join('')+'</div><p class="tiny muted">The three periods must cover all operating hours, without gaps or overlaps. Custom court overrides and historical prices are preserved.</p><button class="btn btn-primary" type="button" data-save-pricing>Save global pricing</button>';

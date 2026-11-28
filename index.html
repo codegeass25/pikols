@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -11,13 +11,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 <link rel="manifest" href="manifest.json?v=73" />
-<meta name="theme-color" content="#0f3d32" />
+<meta name="theme-color" content="#1a2631" />
 <script src="config.js"></script>
 <link rel="stylesheet" href="occasion-promotions.css?v=83">
 <script src="tournament-view.js"></script>
 <link rel="stylesheet" href="styles.css" />
-<link rel="stylesheet" href="openplay-smart.css?v=111-openplay-court-capacity-20261107" />
-<link rel="stylesheet" href="booking-premium.css?v=106-registration-receipts" />
+<link rel="stylesheet" href="openplay-smart.css?v=121-mobile-open-play" />
+<link rel="stylesheet" href="booking-premium.css?v=120-venue-booking" />
 <link rel="preload" as="image" href="assets/booking/hero-court.jpg" fetchpriority="high" />
 
 <style id="checkout-hold-style">
@@ -311,13 +311,15 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <link rel="stylesheet" href="tournament-premium.css?v=67" />
 <script src="event-carousel.js?v=90-event-peek"></script>
 <script src="tournament-premium.js?v=91-android-events-date-nav"></script>
-<link rel="stylesheet" href="venue-booking.css?v=91-android-events-date-nav">
-<script src="venue-ui.js?v=71"></script>
-<script src="venue-matrix.js?v=92-event-labels"></script>
+<link rel="stylesheet" href="venue-booking.css?v=121-mobile-open-play">
+<script src="venue-ui.js?v=120-venue-booking"></script>
+<script src="booking-purpose.js?v=117-booking-upgrade"></script>
+<script src="venue-matrix.js?v=121-mobile-open-play"></script>
 <link rel="apple-touch-icon" href="icons/wenjelly-v73-apple.png" />
 <link rel="stylesheet" href="mobile-fit.css?v=92-fraud-android" />
 <link rel="stylesheet" href="event-carousel.css?v=90-event-peek" />
 <link rel="stylesheet" href="universal-responsive.css?v=101-responsive-v2-rotation-20261015" />
+<link rel="stylesheet" href="booking-purpose.css?v=117-booking-upgrade" />
 </head>
 <body class="player-app">
 
@@ -892,7 +894,11 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
           .catch(function (e) { toast(e.message, 'error'); })
           .finally(function () { busy(confirmBtn, false); });
       };
-      setTimeout(function(){ if(topLayer()===$('.modal',host))confirmBtn.focus(); }, 40);
+      setTimeout(function(){
+        if(topLayer()!==$('.modal',host))return;
+        if(opts.initialFocus)($(opts.initialFocus,host)||confirmBtn).focus({preventScroll:true});
+        else confirmBtn.focus();
+      },40);
     }
     if(!confirmBtn)setTimeout(function(){var b=$('[data-close]',host);if(b&&topLayer()===$('.modal',host))b.focus();},0);
     return { close: close, host: host };
@@ -1015,10 +1021,11 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   var GUIDE_SECTIONS = [
     {id:'start',label:'Start Here',html:
       '<span class="guide-kicker">Booking Site User Guide</span><h3>Know your main screens</h3>'+
-      '<div class="guide-status-grid"><div class="guide-status"><strong>Book Courts</strong><span>Select a venue directly on the homepage, then use the court availability table to book.</span></div><div class="guide-status"><strong>Venue carousel</strong><span>Swipe or use the arrows, read all three pricing periods, and tap the map pin for directions.</span></div><div class="guide-status"><strong>Court schedule</strong><span>Select date and available court times; tap court names to view photos.</span></div><div class="guide-status"><strong>My Games / My Bookings</strong><span>Check Upcoming reservations, History and Payments.</span></div><div class="guide-status"><strong>Events</strong><span>Open <strong>Tournaments</strong>, <strong>Open Play</strong> and <strong>My registrations</strong>.</span></div><div class="guide-status"><strong>Account</strong><span>Open your profile, rating, membership, password, notifications and settings.</span></div></div>'+
+      '<div class="guide-status-grid"><div class="guide-status"><strong>Book Courts</strong><span>On mobile, swipe the venue cards and tap a venue to see its court times.</span></div><div class="guide-status"><strong>Venue cards</strong><span>Compare rates and tap the map pin for directions.</span></div><div class="guide-status"><strong>Court schedule</strong><span>Select a date and available times. Tap a court name for photos or a booking card for its details.</span></div><div class="guide-status"><strong>My Games / My Bookings</strong><span>Check Upcoming reservations, History and Payments.</span></div><div class="guide-status"><strong>Events</strong><span>Open <strong>Tournaments</strong>, <strong>Open Play</strong> and <strong>My registrations</strong>.</span></div><div class="guide-status"><strong>Account</strong><span>Open your profile, rating, membership, password, notifications and settings.</span></div></div>'+
       '<p>The <strong>?</strong> button opens this guide any time you are signed in.</p>' },
     {id:'booking',label:'Book a Court',html:
-      '<span class="guide-kicker">Online Court Reservation</span><h3>How to book</h3><div class="guide-steps"><div class="guide-step"><div><strong>Venue</strong>Select a venue in Step 1. Use the location pin to open directions.</div></div><div class="guide-step"><div><strong>Date</strong>Choose the date in Step 2 or use <strong>Browse calendar</strong>.</div></div><div class="guide-step"><div><strong>Court &amp; Time</strong>Select available cells in the schedule table. Tap a court name to see images.</div></div><div class="guide-step"><div><strong>Confirm</strong>Set the <strong>Number of Players</strong>, add <strong>Additional Notes (Optional)</strong>, check the <strong>Booking Summary</strong>, then choose <strong>Continue to Confirmation</strong>.</div></div></div>'+
+      '<span class="guide-kicker">Online Court Reservation</span><h3>How to book</h3><div class="guide-steps"><div class="guide-step"><div><strong>Venue</strong>Select a venue. Use the location pin to open directions.</div></div><div class="guide-step"><div><strong>Date</strong>Choose a date or use <strong>Browse calendar</strong>.</div></div><div class="guide-step"><div><strong>Court &amp; Time</strong>Select available cells in the schedule table. Tap a court name to see images.</div></div><div class="guide-step"><div><strong>Review</strong>Set the <strong>Number of Players</strong>, add any notes and choose <strong>Continue to Checkout</strong>.</div></div></div>'+
+      '<h4>Booking purpose</h4><p><strong>Just Playing</strong> reserves court time. At venues that offer hosting, select <strong>Hosting an Open Play</strong> to add and preview your Reclub listing, or <strong>Hosting an Event</strong> to enter private event details. Any venue event fee appears in your checkout total. For a hosted Open Play, players join through Reclub once the venue confirms the court reservation.</p>'+
       '<h4>Temporary payment hold</h4><p>When <strong>Complete Your Payment</strong> opens, your selected court and time are temporarily held for you. Finish the payment steps before the countdown reaches zero. If the hold expires, that schedule can become available to other players again.</p>'+
       '<h4>Payment</h4><p>Select the available Payment method, follow the instructions, complete the payment and upload a clear receipt / payment screenshot. A payment marked <strong>under review</strong> is waiting for staff verification.</p>'+
       '<div class="guide-callout"><strong>Cancellation reminder:</strong> player-initiated cancellations and no-shows are non-refundable. PIKOL Credit already used for a confirmed booking or registration is not restored.</div><div class="guide-actions"><button class="btn btn-primary btn-sm" type="button" data-help-goto="book">Open Book a Court</button></div>' },
@@ -1090,9 +1097,10 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   /* ---------- theme ---------- */
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
+    document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#1a2631':'#edf3f7';
     localStorage.setItem('pb_theme', theme);
   }
-  applyTheme(localStorage.getItem('pb_theme') || 'light');
+  applyTheme(localStorage.getItem('pb_theme') || 'dark');
   document.addEventListener('click', function (e) {
     var t = e.target.closest('.theme-toggle');
     if (!t) return;
@@ -1316,7 +1324,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   }
   function loadPikolCredit() {
     if(!TOKEN||!USER){PIKOL_CREDIT={balance:0,reserved:0,available:0,history:[]};renderPikolCredit();return Promise.resolve(PIKOL_CREDIT);}
-    return api('/api/credits/me').then(function(c){PIKOL_CREDIT=c||{balance:0,reserved:0,available:0,history:[]};renderPikolCredit();return PIKOL_CREDIT;}).catch(function(){return PIKOL_CREDIT;});
+    return api('/api/credits/me').then(function(c){PIKOL_CREDIT=c||{balance:0,reserved:0,available:0,history:[]};renderPikolCredit();MULTI?.renderCheckout();return PIKOL_CREDIT;}).catch(function(){return PIKOL_CREDIT;});
   }
   function creditChoiceHtml(fee,id) {
     var available=Number(PIKOL_CREDIT.available||0),eligible=Math.min(Math.max(0,Number(fee)||0),available);
@@ -1334,6 +1342,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     TOKEN='';USER=null;CURRENT_MEMBERSHIP=null;myBookings=[];NOTIFS=[];afterAuth=null;PIKOL_CREDIT={balance:0,reserved:0,available:0,history:[]};renderPikolCredit();
     RATING=null;
     localStorage.removeItem('pb_token');setBell(0);
+    MULTI?.closeCheckout();
     $('#modal-root').innerHTML='';
     $('#form-profile').reset();$('#form-password').reset();
     $('#profile-identity').replaceChildren();$('#profile-identity').classList.add('hidden');
@@ -1803,9 +1812,23 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     var serverNow = Date.parse(data && data.server_now || '');
     var offset = isFinite(serverNow) ? serverNow - Date.now() : 0;
     var expiries = [];
-    (data && data.courts || []).forEach(function(c){ (c.slots||[]).forEach(function(sl){ if(sl.status==='held' && sl.hold_expires_at){ var x=Date.parse(sl.hold_expires_at); if(isFinite(x))expiries.push(x); } }); });
+    var hostedEnds = new Map();
+    (data && data.courts || []).forEach(function(c){
+      (c.slots||[]).forEach(function(sl){
+        if(sl.status==='held' && sl.hold_expires_at){
+          var hold=Date.parse(sl.hold_expires_at);
+          if(isFinite(hold))expiries.push(hold);
+        }
+        if(sl.reservation_kind==='hosted_open_play' && sl.reservation_key && data.date){
+          var end=sl.reservation_end||sl.end;
+          var timestamp=Date.parse((end==='00:00'?bookingAddDays(data.date,1):data.date)+'T'+end+':00+08:00');
+          if(isFinite(timestamp))hostedEnds.set(sl.reservation_key,Math.max(timestamp,hostedEnds.get(sl.reservation_key)||0));
+        }
+      });
+    });
+    hostedEnds.forEach(function(end){if(end>serverNow)expiries.push(end);});
     if(!expiries.length)return;
-    var wait=Math.max(250,Math.min.apply(null,expiries)-(Date.now()+offset)+500);
+    var wait=Math.max(250,Math.min(2147483000,Math.min.apply(null,expiries)-(Date.now()+offset)+500));
     availabilityExpiryTimer=setTimeout(function(){ availabilityExpiryTimer=null; if(!$('#tab-book').classList.contains('hidden'))loadAvailability(); },wait);
   }
   var MULTI = window.PikolVenueMatrix.install({
@@ -1876,6 +1899,13 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       host.querySelectorAll('[data-other-payment-card]').forEach(function(card){var radio=card.querySelector('input[type=radio]');card.classList.toggle('is-selected',!!(radio&&radio.checked));});
     });
   }
+  function bookingFeeLines(booking){
+    var eventFee=Number(booking.private_event_fee||0),full=Number(booking.amount||0);
+    var line=function(label,value){return '<div class="payment-total"><span>'+esc(label)+'</span><strong>'+money(value)+'</strong></div>';};
+    if(!eventFee)return line('Full court fee',full);
+    return line('Court rental',Math.max(0,full-eventFee))+line('Private event fee',eventFee)+
+      (booking.private_event_fee_description?'<p class="tiny muted">'+esc(booking.private_event_fee_description)+'</p>':'')+line('Booking total',full);
+  }
   function manualMethodPanel(m) {
     if (!m) return '';
     var qr = m.key==='other'?'':officialPaymentQr(m);
@@ -1903,7 +1933,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       if(!isFinite(expiry)){release();toast('The payment hold could not be started. Please choose the time again.','error');return;}
       var options = (PAYCFG.methods || []).map(function (m) { return '<option value="' + esc(m.key) + '"'+(m.available===false?' disabled':'')+'>' + esc(m.label) + (m.available===false?' · setup incomplete':'') + '</option>'; }).join('');
       var dlg = modal({ title:'Full booking payment', locked:true, wide:true,onClose:release,
-        body:window.PikolVenueUI.segmentsHtml(b,{humanTime,money})+'<div class="checkout-hold-banner" id="pm-hold-banner"><div class="checkout-hold-copy"><strong>Time slot temporarily held</strong><span class="tiny">'+esc(b.court_name)+' · '+humanDate(b.booking_date)+' · '+window.PikolVenueUI.timeLabel(b,{humanTime})+'</span></div><span class="checkout-hold-count" id="pm-hold-count">--:--</span></div><div class="payment-checkout"><div class="payment-summary-card"><span class="eyebrow">BOOKING</span><strong class="num">'+esc(b.reference)+'</strong><div>'+esc(b.court_name)+' · '+humanDate(b.booking_date)+' · '+window.PikolVenueUI.timeLabel(b,{humanTime})+'</div><div class="payment-total"><span>Full court fee</span><strong>'+esc(money(fullFee))+'</strong></div>'+(creditUsed>0?'<div class="payment-total"><span>PIKOL Credit</span><strong>−'+esc(money(creditUsed))+'</strong></div>':'')+'<div class="payment-total"><span>Amount to pay</span><strong>'+esc(money(fee))+'</strong></div></div>'+ 
+        body:window.PikolVenueUI.segmentsHtml(b,{humanTime,money})+'<div class="checkout-hold-banner" id="pm-hold-banner"><div class="checkout-hold-copy"><strong>Time slot temporarily held</strong><span class="tiny">'+esc(b.court_name)+' · '+humanDate(b.booking_date)+' · '+window.PikolVenueUI.timeLabel(b,{humanTime})+'</span></div><span class="checkout-hold-count" id="pm-hold-count">--:--</span></div><div class="payment-checkout"><div class="payment-summary-card"><span class="eyebrow">'+esc(b.booking_purpose&&b.booking_purpose!=='just_playing'?window.PikolBookingPurpose.label(b.booking_purpose):'BOOKING')+'</span><strong class="num">'+esc(b.reference)+'</strong><div>'+esc(b.court_name)+' · '+humanDate(b.booking_date)+' · '+window.PikolVenueUI.timeLabel(b,{humanTime})+'</div>'+bookingFeeLines(b)+(creditUsed>0?'<div class="payment-total"><span>PIKOL Credit</span><strong>−'+esc(money(creditUsed))+'</strong></div>':'')+'<div class="payment-total"><span>Amount to pay</span><strong>'+esc(money(fee))+'</strong></div></div>'+
           '<div class="field"><label class="label" for="pm-method">Payment method</label><select class="select" id="pm-method">'+options+'</select></div><div id="pm-details"></div></div>',
         confirmText:'Submit payment', cancelText:'CANCEL BOOKING / RELEASE SLOT',
         onCancel:function(h){
@@ -3379,10 +3409,18 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   }
   function renderBookingDetail(b){
     var host=$('#booking-detail');if(!b){host.innerHTML='<div class="empty"><strong>Your booking details</strong>Select a reservation to see its details.</div>';return;}
-    host.innerHTML='<div class="court-visual">'+courtPhoto(bookingCourt(b))+'</div><div class="booking-detail-content"><div class="spread"><h2>Booking Details</h2>'+statusBadge(b.status)+'</div><dl class="summary-list">'+detailRow('Court',b.court_name)+detailRow('Date',humanDate(b.booking_date))+detailRow('Time',window.PikolVenueUI.timeLabel(b,{humanTime}))+detailRow('Players',String(b.players||'—'))+detailRow('Court fee',money(b.amount))+(Number(b.credit_used||0)>0?detailRow('PIKOL Credit used',money(b.credit_used)):'')+detailRow('Reference',b.reference)+(b.extension_of_reference?detailRow('Extends booking',b.extension_of_reference):'')+detailRow('Payment status',SETTLE_LABEL[bookingPaymentState(b)])+(b.cancellation_source?detailRow('Cancelled by',b.cancellation_source==='venue'?'Management / Venue':'Player'):'')+(b.cancellation_resolution&&b.cancellation_resolution!=='none'?detailRow('Resolution',bookingResolutionLabel(b.cancellation_resolution)):'')+'</dl>'+window.PikolVenueUI.segmentsHtml(b,{humanTime,money})+settlementLine(b)+(b.notes?'<p class="tiny muted">'+esc(b.notes)+'</p>':'')+(b.rejection_reason?'<p class="is-danger">'+esc(b.rejection_reason)+'</p>':'')+(b.payment_rejection_reason?'<p class="is-danger">Payment: '+esc(b.payment_rejection_reason)+'</p>':'')+cancellationPolicyUI(b)+'<div class="booking-detail-actions">'+bookingActions(b)+'</div></div>';
+    var eventFee=Number(b.private_event_fee||0),pricing=eventFee>0?
+      detailRow('Court rental',money(Math.max(0,Number(b.amount||0)-eventFee)))+detailRow('Private event fee',money(eventFee))+detailRow('Booking total',money(b.amount)):
+      detailRow('Court fee',money(b.amount));
+    host.innerHTML='<div class="court-visual">'+courtPhoto(bookingCourt(b))+'</div><div class="booking-detail-content"><div class="spread"><h2>Booking Details</h2>'+statusBadge(b.status)+'</div><dl class="summary-list">'+detailRow('Court',b.court_name)+detailRow('Date',humanDate(b.booking_date))+detailRow('Time',window.PikolVenueUI.timeLabel(b,{humanTime}))+detailRow('Players',String(b.players||'—'))+pricing+(Number(b.credit_used||0)>0?detailRow('PIKOL Credit used',money(b.credit_used)):'')+detailRow('Reference',b.reference)+(b.extension_of_reference?detailRow('Extends booking',b.extension_of_reference):'')+detailRow('Payment status',SETTLE_LABEL[bookingPaymentState(b)])+(b.cancellation_source?detailRow('Cancelled by',b.cancellation_source==='venue'?'Management / Venue':'Player'):'')+(b.cancellation_resolution&&b.cancellation_resolution!=='none'?detailRow('Resolution',bookingResolutionLabel(b.cancellation_resolution)):'')+'</dl>'+window.PikolBookingPurpose.ownedDetails(b,{money,esc})+window.PikolVenueUI.segmentsHtml(b,{humanTime,money})+settlementLine(b)+(b.notes?'<p class="tiny muted">'+esc(b.notes)+'</p>':'')+(b.rejection_reason?'<p class="is-danger">'+esc(b.rejection_reason)+'</p>':'')+(b.payment_rejection_reason?'<p class="is-danger">Payment: '+esc(b.payment_rejection_reason)+'</p>':'')+cancellationPolicyUI(b)+'<div class="booking-detail-actions">'+bookingActions(b)+'</div></div>';
   }
   function detailRow(label,value){return '<div class="summary-row"><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>';}
   document.addEventListener('click',function(e){var b=e.target.closest('[data-select-booking]');if(b){selectedBookingId=Number(b.dataset.selectBooking);renderBookings();}});
+  document.getElementById('booking-detail').addEventListener('click',function(e){
+    var button=e.target.closest('[data-reconfirm-reclub]');if(!button)return;
+    var booking=myBookings.find(function(b){return Number(b.id)===Number(button.dataset.reconfirmReclub);});
+    if(booking)window.PikolBookingPurpose.reconcile(booking,{modal,api,esc,toast,loadBookings,refresh:loadAvailability,humanTime,humanDate});
+  });
   function eventListCard(e,type,selected){
     var isTournament=type==='tournament',open=isTournament?e.registration_open:e.status==='published'&&!e.full&&!e.registration_locked&&!e.registration_closed_reason&&!eventEnded(e);
     return '<article class="event-list-card'+(selected?' is-selected':'')+'" role="link" tabindex="0" data-card-nav data-peek-id="'+e.id+'" data-select-event="'+type+':'+e.id+'" aria-label="Open '+esc(e.name||e.title)+'">'+eventArtwork(e,type)+'<div class="event-list-info"><span class="badge">'+(isTournament?'TOURNAMENT':'OPEN PLAY')+'</span><h3>'+esc(e.name||e.title)+(type==='openplay'?openPlayCapacity(e):'')+'</h3><p>'+esc(isTournament?tnWhen(e):whenText(e.event_date,e.start_time,e.end_time))+'</p><p>'+esc(e.venue||e.location||BRAND.facility_name||'')+'</p><span class="tiny muted">'+(isTournament?Number(e.division_count||0)+' divisions · '+Number(e.team_count||0)+' participants':Number(e.registered||0)+' registered'+(e.capacity?' / '+Number(e.capacity)+' slots':''))+'</span><div class="event-card-actions">'+(open?'<button class="btn btn-lime btn-sm" '+(isTournament?'data-tn-register="'+e.id+'" data-tn-name="'+esc(e.name)+'"':'data-op-join="'+e.id+'"')+'>Register →</button>':'<span class="badge">'+esc(isTournament?(TN_STATUS[e.status]||'Registration closed'):(e.full?'Full':eventEnded(e)?'Ended':e.status))+'</span>')+'</div></div></article>';
@@ -3455,6 +3493,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     if(opts.wide)dlg.classList.add('wide');
     var paymentSelect=$('#pm-method,#mb-method,#pf-method',host);
     if(paymentSelect){
+      if(paymentSelect.id==='pm-method')host.classList.add('booking-payment-host');
       dlg.classList.add('payment-dialog');
       $('.modal-head h2',host).textContent='Complete Your Payment';
       var contents=document.createElement('div');contents.className='payment-content';
@@ -3587,13 +3626,13 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       'credit:updated': function () { if (!TOKEN) return; refreshCredit(); run('dashboard', loadDashboard); refreshRegistrations(); if (visible('bookings')) run('bookings', loadBookings); },
       'rating:updated': function () { if (!TOKEN) return; if (visible('profile')) run('rating', loadRating); refreshNotifications(); },
       'player:profile_updated': function (payload) { if (!TOKEN || !USER || (payload&&payload.userId&&Number(payload.userId)!==Number(USER.id))) return; run('profile-self', function(){api('/api/auth/me').then(function(d){USER=d.user;updateAccountPresentation();if($('#pf-name'))$('#pf-name').value=USER.full_name||'';if($('#pf-mobile'))$('#pf-mobile').value=USER.mobile||'';}).catch(function(){});}); },
-      'membership:updated': function () { if (!TOKEN) return; run('membership', loadMembership); run('dashboard', loadDashboard); refreshNotifications(); },
-      'membership:plans_updated': function () { if(visible('membership'))run('membership', loadMembership); },
+      'membership:updated': function () { if (!TOKEN) return; run('membership', loadMembership); run('dashboard', loadDashboard); run('booking-quote',MULTI.invalidateQuote); refreshNotifications(); },
+      'membership:plans_updated': function () { if(visible('membership'))run('membership', loadMembership); if(TOKEN)run('booking-quote',MULTI.invalidateQuote); },
       'venue:created': refreshCourtViews,
       'venue:updated': refreshCourtViews,
       'venue:deleted': refreshCourtViews,
       'pricing:updated': refreshCourtViews,
-      'occasion:changed': function () { refreshFacilityViews(); run('occasion-banner', loadOccasionPromos); },
+      'occasion:changed': function () { refreshFacilityViews(); if(TOKEN)run('booking-quote',MULTI.invalidateQuote); run('occasion-banner', loadOccasionPromos); },
       'court:created': refreshCourtViews,
       'court:updated': refreshCourtViews,
       'court:status_changed': refreshCourtViews,
@@ -3753,6 +3792,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     function refresh(){if(!host.isConnected||loading)return Promise.resolve();loading=true;
       var open=$$('details[open] > summary',root).map(x=>x.textContent);
       var code=$('#op3-venue-code',host),savedCode=code?code.value:'',editingCode=code===document.activeElement,scroll=$('.modal-body',host).scrollTop;
+      var focusedCheckIn=document.activeElement?.matches('[data-op3-checkin]')&&root.contains(document.activeElement);
       return api('/api/open-play/'+id+'/smart/me').then(function(me){
         return (me.registration?api('/api/open-play/'+id+'/smart/live'):api('/api/open-play/'+id).then(function(e){return {event:e,courts:[],games:[],waiting:[]};})).then(function(data){return [data,me];});
       }).then(function(z){if(!host.isConnected||!USER)return;
@@ -3761,19 +3801,30 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
         var locked=contest&&!['CONFIGURING','READY'].includes(contest.status);
         var progress=registered?PikolOpenPlay.playerProgress(contest,USER.id):null;
         var quotaMet=progress&&progress.completed>=progress.quota;
+        var qrRequired=Number(me.checkin_qr_required??event.checkin_qr_required??1)!==0;
+        var ended=eventEnded(event);
+        var windowOpen=(me.checkin_available??event.checkin_available)!==false;
+        var returning=att.state==='left'&&contest?.status==='PAUSED'&&!att.left_at;
+        var checkedOut=att.state==='left'&&!returning;
+        var canCheckIn=registered&&me.registration.status==='confirmed'&&!quotaMet&&!(locked&&!progress)&&!checkedOut&&!ended&&windowOpen;
+        var showCheckIn=canCheckIn&&(qrRequired?!['called','playing'].includes(att.state):!att.state||returning);
+        var checkInMessage=!windowOpen?'Check-in opens on the event date (Manila time).':qrRequired?'Scan the venue QR and enter the displayed attendance code.':'Tap Check in when you arrive at the venue.';
+        var checkInControl=showCheckIn?(qrRequired?
+          '<input class="op3-select" style="width:170px" id="op3-venue-code" aria-label="Venue attendance code" placeholder="6-digit venue code" inputmode="numeric" maxlength="6"><button type="button" class="op3-btn" data-op3-checkin="code">QR Check-in</button>':
+          '<button type="button" class="op3-btn" data-op3-checkin="direct">Check in</button>'):'';
         var waiting=data.waiting.map(function(player){return {player:player,progress:PikolOpenPlay.playerProgress(contest,player.user_id)};});
         var waitingCount=waiting.filter(x=>['ready','on_deck'].includes(x.player.state)&&(!x.progress||x.progress.completed<x.progress.quota)).length;
         var pairLabel=pair?'Fixed Partner: '+(Number(pair.inviter_id)===Number(USER.id)?pair.invitee_name:pair.inviter_name)+' ('+pair.status+')':me.registration&&me.registration.join_mode==='pair'?'Fixed partner required — choose a partner below.':'Individual / no active fixed pair';
         root.innerHTML='<div class="op3-top"><div><h3>'+esc(event.title)+'</h3><p class="op3-meta">'+esc(event.playing_mode==='mix'?'OPEN MIX':'DIVISION-BASED')+' · Your division: '+esc(me.division)+'</p></div><span class="op3-pulse">● LIVE</span></div>'+
          '<div class="op3-stats"><div class="op3-stat"><b>'+esc(quotaMet?'QUOTA COMPLETE':data.waiting.some(x=>Number(x.user_id)===Number(USER.id)&&x.state==='on_deck')?'ON DECK':att.state||'—')+'</b><small>Your status</small></div>'+
          '<div class="op3-stat"><b>'+(contest?(progress?progress.completed+' / '+progress.quota:'—'):Number(att.games_played||0))+'</b><small>'+(contest?'Completed Games':'Games played')+'</small></div><div class="op3-stat"><b>'+waitingCount+'</b><small>Waiting</small></div></div>'+
-         '<div class="op3-alert">'+esc(pairLabel)+'<br>'+(!registered?'Register for this Open Play first.':quotaMet?'You have completed your counted games for this contest.':me.registration.status!=='confirmed'?'Registration/payment requires confirmation.':locked&&!progress?'The contest roster is locked.':!att.state?'Scan the venue QR then enter the displayed attendance code.':att.state==='ready'?'You are ready. You will receive a warm-up alert before a court call.':att.state==='playing'?'Your game is in progress.':att.state==='called'?'Your court is calling. Proceed to the court shown below.':att.state==='left'?'You have checked out of this Open Play. Your completed games remain in history.':'Follow your latest queue status below.')+'</div>'+
+         '<div class="op3-alert" id="op3-player-checkin-status" tabindex="-1">'+esc(pairLabel)+'<br>'+(!registered?'Register for this Open Play first.':quotaMet?'You have completed your counted games for this contest.':me.registration.status!=='confirmed'?'Registration/payment requires confirmation.':locked&&!progress?'The contest roster is locked.':ended?'This Open Play session has ended.':(!att.state||returning)?checkInMessage:att.state==='ready'?'You are ready. You will receive a warm-up alert before a court call.':att.state==='playing'?'Your game is in progress.':att.state==='called'?'Your court is calling. Proceed to the court shown below.':checkedOut?'You have checked out of this Open Play. Your completed games remain in history.':'Follow your latest queue status below.')+'</div>'+
          '<p class="op3-small">'+esc(PikolOpenPlay.capacitySummary(event))+'</p>'+PikolOpenPlay.board(contest,esc,money,false)+
          (!registered&&!event.registration_locked?'<button class="op3-btn" data-op3-register="1">Register for this session</button>':'')+
          (!locked&&pair&&['pending','needs_approval'].includes(pair.status)&&Number(pair.invitee_id)===Number(USER.id)?(registered&&pair.status==='pending'?'<button class="op3-btn" data-op3-accept="'+Number(pair.id)+'">Accept Fixed Partner</button> ':'')+'<button class="op3-btn secondary" data-op3-decline="'+Number(pair.id)+'">Decline invitation</button>':'')+
          (!locked&&pair&&['pending','needs_approval'].includes(pair.status)&&Number(pair.inviter_id)===Number(USER.id)?'<button class="op3-btn secondary" data-op3-pair-cancel="'+Number(pair.id)+'">Cancel partner invitation</button>':'')+
          (!locked&&registered&&!pair&&event.registration_mode!=='individual'&&!['left','called','playing'].includes(att.state)?'<button class="op3-btn secondary" data-op3-partner="1">Choose / Retry Fixed Partner</button>':'')+
-         '<div class="op3-inline-actions">'+(att.state==='left'&&!(contest?.status==='PAUSED'&&!att.left_at)?'<div class="op3-alert">✓ Checked out — no more game calls for this session.</div>':registered&&me.registration.status==='confirmed'&&!['called','playing'].includes(att.state)?'<input class="op3-select" style="width:170px" id="op3-venue-code" aria-label="Venue attendance code" placeholder="6-digit venue code" inputmode="numeric" maxlength="6"><button class="op3-btn" data-op3-checkin="1">QR Check-in</button>':'')+
+         '<div class="op3-inline-actions">'+(checkedOut?'<div class="op3-alert">✓ Checked out — no more game calls for this session.</div>':checkInControl)+
          (!locked&&att.state==='ready'?'<button class="op3-btn secondary" data-op3-ready="0">Take a Rest</button>':(!locked&&(att.state==='paused'||att.state==='checked_in'))?'<button class="op3-btn secondary" data-op3-ready="1">Ready / Resume Queue</button>':'')+(att.state&&att.state!=='left'&&(att.state!=='playing'||contest?.status==='IN_PROGRESS')?'<button class="op3-btn op3-leave-btn" data-op3-checkout="1">Leave Open Play</button>':'')+'<button class="op3-btn secondary" data-op3-refresh="1">Refresh</button></div>'+
          (registered?'<h3 class="op3-section">Current Playing Courts</h3><div class="op3-courts">'+data.courts.map(function(c){return op3PlayerCourt(c,data.games.find(function(g){return Number(g.court_id)===Number(c.id);}));}).join('')+'</div>'+
          (data.rack?PikolOpenPlay.paddleRack(data,esc,false):'<h3 class="op3-section">Current Waiting Pool</h3>'+waiting.map(function({player:w,progress:p}){
@@ -3781,7 +3832,10 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
            return '<div class="op3-row"><span><strong>'+esc(w.full_name)+'</strong> <span class="op3-small">'+esc(w.player_division)+count+'</span></span><b>'+esc(p&&p.completed>=p.quota?'Quota complete':w.state)+'</b></div>';
          }).join('')):'');
         $$('details > summary',root).forEach(x=>{if(open.includes(x.textContent))x.parentElement.open=true;});
-        var nextCode=$('#op3-venue-code',host);if(nextCode){nextCode.value=savedCode;if(editingCode)nextCode.focus({preventScroll:true});}$('.modal-body',host).scrollTop=scroll;
+        var nextCode=$('#op3-venue-code',host);if(nextCode)nextCode.value=savedCode;
+        if(nextCode&&editingCode)nextCode.focus({preventScroll:true});
+        else if(focusedCheckIn||editingCode)($('[data-op3-checkin]',host)||$('#op3-player-checkin-status',host)).focus({preventScroll:true});
+        $('.modal-body',host).scrollTop=scroll;
       }).catch(function(e){if(host.isConnected)root.innerHTML='<div class="op3-alert">'+esc(e.message)+'</div><button class="op3-btn secondary" data-op3-refresh="1">Retry</button>';}).finally(function(){loading=false;});
     }
     host.addEventListener('click',function(ev){
@@ -3791,12 +3845,18 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       if(b.dataset.op3Partner)return op3ChoosePartner(id,refresh);
       if(b.dataset.op3Register){dlg.close();var join=document.createElement('button');join.dataset.opJoin=id;document.body.appendChild(join);join.click();join.remove();return;}
       var path='/api/open-play/'+id+'/smart/',body={};
-      if(b.dataset.op3Checkin){path+='check-in';body.code=$('#op3-venue-code',host).value.trim();if(!/^\d{6}$/.test(body.code))return toast('Enter the 6-digit attendance code displayed at the venue.','error');}
+      if(b.dataset.op3Checkin){
+        path+='check-in';
+        if(b.dataset.op3Checkin==='code'){
+          body.code=$('#op3-venue-code',host).value.trim();
+          if(!/^\d{6}$/.test(body.code))return toast('Enter the 6-digit attendance code displayed at the venue.','error');
+        }
+      }
       else if(b.dataset.op3Checkout){if(!confirm('Leave this Open Play permanently? You will no longer be assigned new games today. If you registered with a fixed partner, they will be paused.'))return;path+='check-out';}
       else if(b.dataset.op3Ready!=null){path+='ready';body.ready=b.dataset.op3Ready==='1';}
       else if(b.dataset.op3PairCancel){path+='pairs/'+b.dataset.op3PairCancel+'/cancel';}
       else {path+='pairs/'+(b.dataset.op3Accept||b.dataset.op3Decline)+'/respond';body.accept=!!b.dataset.op3Accept;}
-      b.disabled=true;api(path,{method:'POST',body:body}).then(function(){toast(b.dataset.op3Checkout?'Checked out successfully. See you next time!':'Open Play updated.','success');return refresh();}).catch(function(e){toast(e.message,'error');}).finally(function(){b.disabled=false;});
+      b.disabled=true;api(path,{method:'POST',body:body}).then(function(){toast(b.dataset.op3Checkin?'Checked in successfully.':b.dataset.op3Checkout?'Checked out successfully. See you next time!':'Open Play updated.','success');return refresh();}).catch(function(e){toast(e.message,'error');}).finally(function(){b.disabled=false;});
     });
     function updateIfIdle(){
       if(!loading&&!host.querySelector('button:disabled')&&$('#modal-root').lastElementChild===host)refresh();
@@ -3855,7 +3915,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   window.addEventListener('appinstalled',function(){setMarked(true);deferredPrompt=null;sync();});
   window.addEventListener('pageshow',sync);document.addEventListener('visibilitychange',function(){if(!document.hidden)sync();});
   if(btn)btn.addEventListener('click',async function(){if(!deferredPrompt)return;btn.disabled=true;try{await deferredPrompt.prompt();var c=await deferredPrompt.userChoice;if(c&&c.outcome==='accepted')setMarked(true);}catch(_){}deferredPrompt=null;btn.disabled=false;sync();});
-  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=119-openplay-groups-history-20261112',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
+  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=121-mobile-open-play',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
   sync();
 })();
 </script>
