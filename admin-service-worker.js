@@ -1,2 +1,2 @@
 /* Compatibility shim: Admin, Booking and Scorer share one PWA cache. */
-importScripts('./service-worker.js?v=122-desktop-grid');
+importScripts('./service-worker.js?v=123-booking-status');

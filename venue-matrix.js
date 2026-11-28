@@ -263,14 +263,15 @@
       const reservationEnd=cell.reservationEnd;
       const displayEnd=reservationEnd&&reservationEnd!=='00:00'&&(end==='00:00'||reservationEnd<end)?reservationEnd:end;
       const range=humanTime(displayStart)+' – '+humanTime(displayEnd);
-      const label=kind==='blocked'&&slot.label==='Maintenance'?'Maintenance':slot.status==='held'?'Temporarily held':reservationLabels[kind]||'Reserved';
+      const label=kind==='blocked'&&slot.label==='Maintenance'?'Maintenance':reservationLabels[kind]||'Reserved';
       const hosted=kind==='hosted_open_play'?slot.hosted_open_play:null;
       const sourceId=Number(slot.event?.id||0);
       const title=hosted?.title||(['open_play','tournament'].includes(kind)?slot.event?.title:'')||label;
-      const aria=esc(title+' · '+court.name+' · '+range);
+      const statusTitle=kind==='hold'&&slot.status==='held'?'Temporarily held':title;
+      const aria=esc(statusTitle+' · '+court.name+' · '+range);
       const detailsKey=token({court_id:court.id,start_time:start,end_time:end})+':'+(identity(slot)||kind);
       const classes='vg-reservation vg-reservation-'+esc(kind)+(span===1?' vg-reservation-short':'');
-      const strong='<strong>'+esc(title)+'</strong>';
+      const strong='<strong>'+(kind==='hold'?'<span class="vg-hold-clock" aria-hidden="true"></span>':'')+esc(title)+'</strong>';
       let html;
       if(hosted){
         const link=global.PikolBookingPurpose?.safeReclubURL(hosted.reclub_url);
@@ -285,7 +286,8 @@
       }else if(kind==='tournament'&&sourceId>0){
         html='<button type="button" class="'+classes+'" data-home-event="tournament:'+sourceId+'" aria-label="'+aria+'">'+strong+'<span class="vg-reservation-range">'+esc(range)+'</span></button>';
       }else{
-        html='<div class="'+classes+'">'+strong+'<span class="vg-reservation-range">'+esc(range)+'</span></div>';
+        const groupLabel=kind==='hold'?' role="group" aria-label="'+aria+'"':'';
+        html='<div class="'+classes+'"'+groupLabel+'>'+strong+'<span class="vg-reservation-range">'+esc(range)+'</span></div>';
       }
       setContent(node,html);
     }
@@ -294,11 +296,11 @@
       button.classList.toggle('vg-available',!selected);
       button.classList.toggle('vg-selected',selected);
       button.setAttribute('aria-pressed',String(selected));
-      button.setAttribute('aria-label',slot.court_name+' '+humanTime(slot.start_time)+' to '+humanTime(slot.end_time)+', '+money(slot.price)+(selected?', selected':''));
-      const price=(selected?'✓ ':'')+money(slot.price);
-      const compactPrice=compactMoney.format(slot.price);
-      if(button.children[0].textContent!==price)button.children[0].textContent=price;
-      if(button.children[1].textContent!==compactPrice)button.children[1].textContent=compactPrice;
+      const label=selected?'Selected':'Available';
+      const price=compactMoney.format(slot.price);
+      button.setAttribute('aria-label',slot.court_name+' '+humanTime(slot.start_time)+' to '+humanTime(slot.end_time)+', '+label+', '+price);
+      if(button.children[0].textContent!==label)button.children[0].textContent=label;
+      if(button.children[1].textContent!==price)button.children[1].textContent=price;
     }
 
     function renderSlot(node,cell) {
@@ -309,7 +311,7 @@
       const label=cellLabels[slot?.status]||'Unavailable';
       if(allowed){
         slotButtons.set(id,item);
-        setContent(node,'<button type="button" class="vg-cell" data-cell="'+esc(id)+'"><span class="vg-price-full"></span><span class="vg-price-compact"></span></button>');
+        setContent(node,'<button type="button" class="vg-cell" data-cell="'+esc(id)+'"><span class="vg-slot-status"></span><span class="vg-slot-rate"></span></button>');
         syncAvailableButton(node.firstElementChild,item,selection.has(id));
       }else{
         setContent(node,'<span class="vg-cell vg-unavailable">'+esc(label)+'</span>');

@@ -371,12 +371,11 @@ body.admin-app #venue-pricing-editor .vg-pricing-table{min-width:0}
 
 .vg-schedule-section {
   --vg-available: #eef3f7;
-  --vg-reserved: #e3eaf1;
-  --vg-booked-chip: #dce8f2;
-  --vg-booked-edge: #9db6ce;
-  --vg-booked-label: #2d4f6b;
+  --vg-available-edge: #748fa6;
+  --vg-booked: #d1d8df;
+  --vg-booked-edge: #6d7c8b;
+  --vg-booked-label: #17232d;
   --vg-rate: #244564;
-  --vg-muted: #4e6578;
   --vg-hosted: #256385;
   --vg-hosted-bg: #e3eff8;
   --vg-hosted-edge: #5298c5;
@@ -386,17 +385,17 @@ body.admin-app #venue-pricing-editor .vg-pricing-table{min-width:0}
   --vg-private-bg: #eee8f5;
   --vg-held: #785928;
   --vg-held-bg: #f4eddf;
+  --vg-held-edge: #956815;
   --vg-blocked: #855653;
   --vg-blocked-bg: #f4e9e7;
 }
 [data-theme="dark"] .vg-schedule-section {
   --vg-available: #283947;
-  --vg-reserved: #354553;
-  --vg-booked-chip: #2c465d;
-  --vg-booked-edge: #577891;
-  --vg-booked-label: #e2effb;
+  --vg-available-edge: #6485a1;
+  --vg-booked: #aab2bc;
+  --vg-booked-edge: #d0d7df;
+  --vg-booked-label: #17232d;
   --vg-rate: #d1e4f3;
-  --vg-muted: #adc1d1;
   --vg-hosted: #9cceef;
   --vg-hosted-bg: #283f50;
   --vg-hosted-edge: #509dd0;
@@ -406,19 +405,21 @@ body.admin-app #venue-pricing-editor .vg-pricing-table{min-width:0}
   --vg-private-bg: #443b53;
   --vg-held: #e3cca2;
   --vg-held-bg: #453e35;
+  --vg-held-edge: #e5b557;
   --vg-blocked: #e5bab6;
   --vg-blocked-bg: #483a40;
 }
 .vg-legend { display: flex; flex-wrap: wrap; gap: 6px 13px; margin: 0 0 13px; color: var(--text-secondary); font-size: .75rem; }
 .vg-legend > span { display: inline-flex; align-items: center; gap: 5px; }
-.vg-legend > span::before { content: ''; width: 10px; height: 10px; flex: none; border-radius: 3px; border: 1px solid currentColor; background: var(--swatch); }
-.vg-key-available { --swatch: var(--vg-available); }
+.vg-legend > span::before { content: ''; width: 10px; height: 10px; flex: none; border-radius: 3px; border: 1px solid var(--swatch-border, currentColor); background: var(--swatch); }
+.vg-key-available { --swatch: var(--vg-available); --swatch-border: var(--vg-available-edge); }
 .vg-key-selected { --swatch: var(--premium-lime); }
-.vg-key-booked { --swatch: var(--vg-reserved); }
+.vg-key-booked { --swatch: var(--vg-booked); --swatch-border: var(--vg-booked-edge); }
 .vg-key-hosted { --swatch: var(--vg-hosted-bg); color: var(--vg-hosted); }
 .vg-key-smart { --swatch: var(--vg-smart-bg); color: var(--vg-smart); }
 .vg-key-private { --swatch: var(--vg-private-bg); color: var(--vg-private); }
-.vg-key-held { --swatch: var(--vg-held-bg); color: var(--vg-held); }
+.vg-key-held { --swatch: var(--vg-held-bg); --swatch-border: var(--vg-held-edge); color: var(--vg-held); }
+.vg-legend .vg-key-held::before { border-style: dashed; }
 .vg-key-blocked { --swatch: var(--vg-blocked-bg); color: var(--vg-blocked); }
 .vg-matrix-scroll { width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--border); border-radius: 17px; scrollbar-width: thin; touch-action: pan-x pan-y; }
 .vg-matrix { --vg-time-width: 84px; width: 100%; min-width: calc(var(--vg-time-width) + var(--vg-courts) * 122px); table-layout: fixed; border-collapse: separate; border-spacing: 0; color: var(--text-primary); background: var(--surface); font-size: .86rem; }
@@ -439,20 +440,30 @@ body.admin-app #venue-pricing-editor .vg-pricing-table{min-width:0}
 .vg-court-header small { color: var(--text-secondary); font-size: .69rem; margin-top: 2px; }
 .vg-matrix :is(.vg-cell, .vg-reservation) { border-radius: 13px; font: inherit; line-height: 1.2; }
 .vg-cell { display: grid; place-items: center; min-height: 44px; width: 100%; padding: 4px; border: 1px solid var(--border); background: var(--vg-available); color: var(--vg-rate); font-weight: 750 !important; }
+button.vg-cell { display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: center; }
+.vg-cell.vg-available { border-color: var(--vg-available-edge); }
+.vg-slot-status { font-weight: 700; }
+.vg-slot-rate { font-size: .72rem; font-weight: 400; white-space: nowrap; font-variant-numeric: tabular-nums; }
 button.vg-cell, button.vg-reservation { transition: background-color 180ms ease, border-color 180ms ease, transform 150ms ease; cursor: pointer; }
 button.vg-cell:hover, button.vg-reservation:hover { border-color: var(--border-strong); }
+button.vg-available:hover { border-color: var(--vg-rate); }
 button.vg-cell:active, button.vg-reservation:active { transform: scale(.98); }
 .vg-cell.vg-selected { background: var(--premium-lime); color: #19231a; border-color: #8bb61b; }
 .vg-cell.vg-unavailable { background: transparent; color: var(--text-secondary); border-style: dashed; font-size: .74rem; }
 .vg-range-cell { position: relative; }
-.vg-reservation { position: absolute; inset: 3px 4px; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; text-align: left; padding: 7px 10px; overflow: hidden; background: var(--range-bg, var(--vg-reserved)); color: var(--range-fg, var(--text-primary)); border: 1px solid var(--range-edge, var(--border)); }
-.vg-reservation strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; overflow-wrap: anywhere; }
+.vg-reservation { position: absolute; inset: 3px 4px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 7px 10px; overflow: hidden; background: var(--range-bg, var(--surface)); color: var(--range-fg, var(--text-primary)); border: 1px solid var(--range-edge, var(--border)); }
+.vg-reservation strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; overflow-wrap: anywhere; font-weight: 700; }
 .vg-reservation-range, .vg-reservation-fee { font-size: .71rem; line-height: 1.16; }
-.vg-reservation-booking .vg-reservation-range { color: var(--vg-muted); }
+.vg-reservation-booking { --range-bg: var(--vg-booked); --range-edge: var(--vg-booked-edge); --range-fg: var(--vg-booked-label); }
+button.vg-reservation-booking:hover { border-color: var(--vg-booked-label); }
+#tab-book .vg-reservation-booking:focus-visible { outline: 3px solid var(--vg-booked-label); outline-offset: -3px; }
 .vg-reservation-hosted_open_play { --range-fg: var(--vg-hosted); --range-bg: var(--vg-hosted-bg); --range-edge: var(--vg-hosted-edge); }
 .vg-reservation-open_play { --range-fg: var(--vg-smart); --range-bg: var(--vg-smart-bg); }
 .vg-reservation-private_event, .vg-reservation-tournament { --range-fg: var(--vg-private); --range-bg: var(--vg-private-bg); }
-.vg-reservation-hold { --range-fg: var(--vg-held); --range-bg: var(--vg-held-bg); }
+.vg-reservation-hold { --range-fg: var(--vg-held); --range-bg: var(--vg-held-bg); --range-edge: var(--vg-held-edge); border-style: dashed; }
+.vg-reservation-hold strong { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.vg-hold-clock { display: inline-grid; place-items: center; width: 12px; height: 12px; flex: none; border: 1px solid currentColor; border-radius: 50%; }
+.vg-hold-clock::before { content: ''; width: 3px; height: 4px; margin: 0 0 2px 2px; border: solid currentColor; border-width: 0 0 1px 1px; }
 .vg-reservation-blocked { --range-fg: var(--vg-blocked); --range-bg: var(--vg-blocked-bg); }
 .vg-reservation-hosted_open_play strong { color: var(--text-primary); }
 .vg-join { display: inline-flex; min-height: 44px; align-items: center; text-align: center; border-radius: 9px; padding: 4px 8px; background: #509dd0; color: #111f2b; text-decoration: none; font-size: .72rem; font-weight: 800; line-height: 1.15; }
@@ -511,37 +522,6 @@ button.vg-cell:active, button.vg-reservation:active { transform: scale(.98); }
     flex-direction: column;
     justify-content: center;
     text-align: center;
-  }
-  #tab-book .vg-matrix .vg-reservation {
-    align-items: center;
-    text-align: center;
-  }
-  #tab-book .vg-reservation-booking {
-    --range-edge: var(--vg-booked-edge);
-    gap: 5px;
-    padding-block: 3px;
-  }
-  #tab-book .vg-reservation-booking strong {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 9px;
-    border-radius: 999px;
-    background: var(--vg-booked-chip);
-    color: var(--vg-booked-label);
-    font-size: .72rem;
-    line-height: 1;
-  }
-  #tab-book .vg-reservation-booking strong::before {
-    content: '';
-    flex: 0 0 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: currentColor;
-  }
-  #tab-book .vg-reservation-booking:focus-visible {
-    outline: 3px solid var(--vg-booked-label);
-    outline-offset: -3px;
   }
   #tab-book .vg-selection-live { text-align: center; }
 }
@@ -613,7 +593,12 @@ button.vg-cell:active, button.vg-reservation:active { transform: scale(.98); }
   .vg-matrix .vg-court-header strong { font-size: .71rem; }
   .vg-matrix .vg-court-header small { display: none; }
   .vg-matrix .vg-cell { font-size: .74rem; overflow-wrap: anywhere; }
+  .vg-matrix button.vg-cell { gap: 2px; padding-inline: 1px; }
+  .vg-matrix .vg-slot-status { font-size: .70rem; }
+  .vg-matrix .vg-slot-rate { font-size: .65rem; }
   .vg-matrix .vg-reservation { inset-inline: 3px; padding: 4px; align-items: center; text-align: center; font-size: .68rem; }
+  .vg-reservation-hold strong { gap: 3px; }
+  .vg-hold-clock { width: 10px; height: 10px; }
   .vg-matrix .vg-reservation-range, .vg-matrix .vg-reservation-fee { font-size: .61rem; }
   .vg-reservation-short:not(.vg-reservation-hosted_open_play) .vg-reservation-range { display: none; }
   .vg-matrix .vg-reservation-hosted_open_play { gap: 3px; }
