@@ -311,15 +311,15 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <link rel="stylesheet" href="tournament-premium.css?v=67" />
 <script src="event-carousel.js?v=90-event-peek"></script>
 <script src="tournament-premium.js?v=91-android-events-date-nav"></script>
-<link rel="stylesheet" href="venue-booking.css?v=124-final-booking">
+<link rel="stylesheet" href="venue-booking.css?v=125-checkout-reopen">
 <script src="venue-ui.js?v=120-venue-booking"></script>
-<script src="booking-purpose.js?v=124-final-booking"></script>
-<script src="venue-matrix.js?v=124-final-booking"></script>
+<script src="booking-purpose.js?v=125-checkout-reopen"></script>
+<script src="venue-matrix.js?v=125-checkout-reopen"></script>
 <link rel="apple-touch-icon" href="icons/wenjelly-v73-apple.png" />
-<link rel="stylesheet" href="mobile-fit.css?v=124-final-booking" />
+<link rel="stylesheet" href="mobile-fit.css?v=125-checkout-reopen" />
 <link rel="stylesheet" href="event-carousel.css?v=90-event-peek" />
 <link rel="stylesheet" href="universal-responsive.css?v=101-responsive-v2-rotation-20261015" />
-<link rel="stylesheet" href="booking-purpose.css?v=124-final-booking" />
+<link rel="stylesheet" href="booking-purpose.css?v=125-checkout-reopen" />
 </head>
 <body class="player-app">
 
@@ -537,10 +537,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
         </div>
       </div>
     </section>
-    </div>
-    <div class="booking-checkout-fields" hidden>
-        <div class="field"><label class="label" for="bk-players">Number of Players</label><div class="player-stepper"><button type="button" data-player-change="-1" aria-label="Fewer players">−</button><select class="select" id="bk-players"><option value="1">1</option></select><button type="button" data-player-change="1" aria-label="More players">+</button></div><span class="field-hint" id="player-limit-hint"></span></div>
-        <div class="field"><label class="label" for="bk-notes">Additional Notes (Optional)</label><textarea class="textarea" id="bk-notes" maxlength="300" placeholder="Special requests, equipment, occasion…"></textarea></div>
     </div>
     <aside class="home-sidebar pikol-v72-promo-sidebar" aria-label="Club promotions">
       <section class="booking-events-card" id="booking-events-card" aria-labelledby="booking-events-title" hidden>
@@ -1181,7 +1177,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     ['open_time','close_time','evening_rate_start','slot_minutes','maximum_players'].forEach(function(k){
       if(source[k] != null && source[k] !== '') BOOKING_RULES[k] = source[k];
     });
-    if(source.maximum_players){var input=$('#bk-players'),old=Number(input.value)||1,max=Number(source.maximum_players);input.innerHTML=Array.from({length:max},function(_,i){return '<option value="'+(i+1)+'">'+(i+1)+'</option>';}).join('');input.value=String(Math.min(old,max));$('#player-limit-hint').textContent='1 to '+max+' players';}
   }
   function rateWindowLabels(source) {
     syncBookingRules(source);
@@ -3267,8 +3262,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     if(retry){busy(retry,true);loadPayCfg().catch(function(err){toast(err.message,'error');}).finally(function(){busy(retry,false);});}
     if(e.target.closest('[data-close-sheet]')) closeSheet();
     if(e.target.closest('[data-close-auth]')) closeAuth();
-    var adjust=e.target.closest('[data-player-change]');
-    if(adjust){var input=$('#bk-players');input.value=String(Math.max(1,Math.min(Number(BOOKING_RULES.maximum_players)||1,Number(input.value)+Number(adjust.dataset.playerChange))));renderBooking();}
     var showPlans=e.target.closest('[data-member-show-plans]');
     if(showPlans){
       var plansTab=$('.membership-sidebar [data-member-view="plans"]');
@@ -3377,7 +3370,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     if(!this.value || !this.validity.valid || !bookingDateAllowed(this.value)){syncBookingDateControls();return;}
     selectBookingDate(this.value);
   };
-  $('#bk-players').onchange=function(){if(AVAIL)renderBooking();};
   function bookingCourt(b){return PUBLIC_COURTS.filter(function(c){return Number(c.id)===Number(b.court_id);})[0]||{id:b.court_id||b.id,name:b.court_name};}
   function cancellationPolicyUI(b){
     if(!b||b.status!=='confirmed')return '';
@@ -3907,7 +3899,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   window.addEventListener('appinstalled',function(){setMarked(true);deferredPrompt=null;sync();});
   window.addEventListener('pageshow',sync);document.addEventListener('visibilitychange',function(){if(!document.hidden)sync();});
   if(btn)btn.addEventListener('click',async function(){if(!deferredPrompt)return;btn.disabled=true;try{await deferredPrompt.prompt();var c=await deferredPrompt.userChoice;if(c&&c.outcome==='accepted')setMarked(true);}catch(_){}deferredPrompt=null;btn.disabled=false;sync();});
-  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=124-final-booking',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
+  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=125-checkout-reopen',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
   sync();
 })();
 </script>

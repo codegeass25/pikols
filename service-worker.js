@@ -1,10 +1,10 @@
-const CACHE = 'pikol-v124-final-booking';
+const CACHE = 'pikol-v125-checkout-reopen';
 const SHELL = [
-  './booking-premium.css?v=120-venue-booking','./venue-booking.css?v=124-final-booking','./venue-ui.js?v=120-venue-booking','./venue-matrix.js?v=124-final-booking','./booking-purpose.js?v=124-final-booking','./booking-purpose.css?v=124-final-booking','./admin-premium.css?v=120-venue-booking','./venue-admin.js?v=72-venue-booking','./openplay-contest.js?v=120-venue-booking',
+  './booking-premium.css?v=120-venue-booking','./venue-booking.css?v=125-checkout-reopen','./venue-ui.js?v=120-venue-booking','./venue-matrix.js?v=125-checkout-reopen','./booking-purpose.js?v=125-checkout-reopen','./booking-purpose.css?v=125-checkout-reopen','./admin-premium.css?v=120-venue-booking','./venue-admin.js?v=72-venue-booking','./openplay-contest.js?v=120-venue-booking',
   './openplay-upgrades.js?v=119-openplay-groups-history-20261112','./openplay-upgrades.css?v=119-openplay-groups-history-20261112',
   // Current HTML imports use these URLs. Keep their exact query versions in
   // the public allow-list so a fresh offline shell can load its real runtime.
-  './occasion-promotions.css?v=83','./venue-ui.js?v=71','./mobile-fit.css?v=124-final-booking',
+  './occasion-promotions.css?v=83','./venue-ui.js?v=71','./mobile-fit.css?v=125-checkout-reopen',
   './admin-premium.css?v=119-openplay-groups-history-20261112','./styles.css?v=119-openplay-groups-history-20261112','./admin-premium.css?v=106-registration-receipts','./client-upgrades.css?v=56-android-native-scroll',
   './tournament-premium.js?v=74-system-audit','./venue-booking.css?v=89-responsive-v43','./mobile-fit.css?v=75-mobile-fit',
   './occasion-promotions.css?v=86-safe-remove','./occasion-admin.js?v=86-safe-remove',

@@ -17,7 +17,6 @@
     const selectedCount=quickCheckout.querySelector('.vg-selection-count');
     const estimatedTotal=quickCheckout.querySelector('output');
     const selectionAnnouncement=host.querySelector('.vg-selection-live');
-    const playersInput=document.getElementById('bk-players'),notesInput=document.getElementById('bk-notes');
     function token(s){return s.court_id+':'+s.start_time+':'+s.end_time;}
     function selections(){return [...selection.values()].sort((a,b)=>a.start_time.localeCompare(b.start_time)||a.court_id-b.court_id);}
     function clear(){selection.clear();quote=null;key=null;quoteSerial++;render();}
@@ -81,7 +80,7 @@
       const estimate=compactMoney.format(q?.court_rental_amount??q?.amount??list.reduce((total,slot)=>total+Number(slot.price||0),0));
       if(estimatedTotal.textContent!==estimate)estimatedTotal.textContent=estimate;
       if(review){
-        review.setContext({venue:currentVenue(),date,selections:list});
+        review.setContext({venue:currentVenue(),date,selections:list,maximumPlayers:data?.maximum_players});
         const reviewedPayload=expected(),reviewedQuote=currentQuote(reviewedPayload);
         const status=!list.length?'Choose available court times to continue.':!reviewedPayload?'Complete the required details to see your total.':reviewedQuote?'':quoteError||'Calculating your total…';
         review.paintInvoice(reviewedQuote,status);
@@ -225,7 +224,7 @@
       booking:'Booked',hosted_open_play:'Hosted Open Play',private_event:'Private Event',
       open_play:'Smart Open Play',tournament:'Tournament',hold:'Pending',blocked:'Blocked'
     };
-    const cellLabels={maintenance:'Maintenance',inactive:'Inactive',past:'Unavailable',unconfigured:'Unavailable'};
+    const cellLabels={maintenance:'Maintenance',inactive:'Inactive',past:'PAST',unconfigured:'Unavailable'};
     const reservationKinds={booked:'booking',held:'hold',pending:'hold',blocked:'blocked',open_play:'open_play',tournament:'tournament'};
     function reservationKind(slot){return slot?.reservation_kind||reservationKinds[slot?.status];}
     function identity(slot){
@@ -471,9 +470,10 @@
         title:'Review your booking',wide:true,locked:true,body:purpose.checkoutHtml(),initialFocus:'[name="booking_purpose"]:checked',
         confirmText:'Reserve all selected slots',cancelText:'Go back',onCancel:()=>!busy,
         onClose:()=>{
-          draft=submitted?{}:review.saveDraft();draftVenue=venueId;
-          review.restoreFields();review=null;closeReview=null;
-          queueQuote();
+          const closedReview=review;
+          review=null;closeReview=null;draftVenue=venueId;
+          try {draft=submitted?{}:closedReview?.saveDraft()??{};}
+          finally {queueQuote();}
         },
         onConfirm:async()=>{
           const payload=expected(true);
@@ -481,14 +481,14 @@
           if(!selection.size)throw new Error('Choose available court times to continue.');
           const q=currentQuote(payload);
           if(!q){queueQuote(true);throw new Error('Review the updated total before reserving the court times.');}
-          const body={...payload,players:payload.booking_purpose==='just_playing'?Number(playersInput.value):1,notes:notesInput.value,
+          const body={...payload,players:payload.booking_purpose==='just_playing'?review.players():1,notes:review.notes(),
             expected_amount:q.amount,expected_quote_token:q.quote_token,use_credit:review.useCredit()};
           const context=JSON.stringify(body);
           if(!key||idempotencyContext!==context){key=crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(36).slice(2);idempotencyContext=context;}
           busy=true;
           try {
             const booking=await api('/api/booking-groups',{method:'POST',body:{...body,idempotency_key:key}});
-            submitted=true;clear();notesInput.value='';await c.loadBookings();c.loadCredit();c.goto('bookings');
+            submitted=true;clear();await c.loadBookings();c.loadCredit();c.goto('bookings');
             toast(booking.payment_required?'All selected times are held. Complete one payment before the timer expires.':'Booking confirmed.','success');
             if(booking.payment_required)setTimeout(()=>c.paymentDialog(booking.id),250);
           } catch(e) {
@@ -499,7 +499,7 @@
       });
       closeReview=dlg.close;
       review=purpose.mount(dlg.host,{money,esc,humanTime,humanDate,creditHtml:c.creditHtml,
-        playersField:playersInput.closest('.field'),notesField:notesInput.closest('.field'),
+        maximumPlayers:data?.maximum_players,
         draft:draftVenue===venueId?draft:{},onChange:()=>queueQuote()});
       renderSummary();queueQuote(true);c.loadCredit().then(()=>renderSummary());
     }
