@@ -90,9 +90,9 @@ body.admin-app.role-ready #view-app{visibility:visible}
 <link rel="stylesheet" href="tournament-premium.css?v=67" />
 <script src="tournament-premium.js?v=127-accountless"></script>
 <script src="tournament-command.js?v=67"></script>
-<link rel="stylesheet" href="venue-booking.css?v=129-venue-highlight">
-<script src="venue-ui.js?v=120-venue-booking"></script>
-<script src="booking-purpose.js?v=127-accountless"></script>
+<link rel="stylesheet" href="venue-booking.css?v=132-upcoming-events">
+<script src="venue-ui.js?v=130-multi-venue"></script>
+<script src="booking-purpose.js?v=130-multi-venue"></script>
 <script src="venue-admin.js?v=127-accountless"></script>
 <link rel="stylesheet" href="mobile-fit.css?v=95-android-admin-global-scroll" />
 <link rel="stylesheet" href="universal-responsive.css?v=101-responsive-v2-rotation-20261015" />
@@ -994,7 +994,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
 <div class="toast-host" id="toasts" role="status" aria-live="polite"></div>
 <div id="modal-root"></div>
 
-<script src="openplay-poster.js?v=accountless-1"></script>
+<script src="openplay-poster.js?v=133-event-poster"></script>
 <script src="openplay-upgrades.js?v=accountless-1"></script>
 <link rel="stylesheet" href="openplay-upgrades.css?v=accountless-1">
 <link rel="stylesheet" href="counter-bookings.css?v=116-admin-upgrades">
@@ -1105,10 +1105,11 @@ body.admin-app.role-ready #view-app{visibility:visible}
     document.body.style.overflow = 'hidden';
     $('#view-app').inert = true;
     function close() { host.remove(); }
+    function dismiss() { if (!opts.canDismiss || opts.canDismiss()) close(); }
     function focusable() { return $$('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]', host).filter(function (el) { return el.getClientRects().length && !el.closest('[hidden],.hidden'); }); }
     function onKey(e) {
       if (modalRoot.lastElementChild !== host) return;
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dismiss(); }
       if (e.key === 'Tab') {
         var items = focusable(), first = items[0], last = items[items.length - 1];
         if (!items.length) { e.preventDefault(); dialog.focus(); return; }
@@ -1129,8 +1130,8 @@ body.admin-app.role-ready #view-app{visibility:visible}
     observer.observe(modalRoot, {childList:true});
     requestAnimationFrame(function () { if (host.isConnected && modalRoot.lastElementChild === host) dialog.focus(); });
     document.addEventListener('keydown', onKey);
-    $$('[data-close]', host).forEach(function (b) { b.onclick = close; });
-    if (!opts.locked) host.addEventListener('mousedown', function (e) { if (e.target === host) close(); });
+    $$('[data-close]', host).forEach(function (b) { b.onclick = dismiss; });
+    if (!opts.locked) host.addEventListener('mousedown', function (e) { if (e.target === host) dismiss(); });
     var cb = $('[data-confirm]', host);
     if (cb) cb.onclick = function () {
       busy(cb, true);
@@ -2044,7 +2045,11 @@ body.admin-app.role-ready #view-app{visibility:visible}
   function wireEventRange(host,prefix,type,id){
     var date=$('#'+prefix+'-date',host),until=$('#'+prefix+'-date-to',host),courts=$('#'+prefix+'-court',host),start=asTimeSelect($('#'+prefix+'-start',host)),end=asTimeSelect($('#'+prefix+'-end',host)),box=$('#'+prefix+'-availability',host);
     if(!box){box=document.createElement('div');box.id=prefix+'-availability';date.closest('.grid').after(box);}
-    return PikolAvailability.bind({start:start,end:end,box:box,label:humanTime,courts:function(){return selectedCourts(host,prefix+'-court');},watch:[date,courts].concat(until?[until]:[]),load:function(){if(!date.value||!selectedCourts(host,prefix+'-court').length)return Promise.resolve({courts:[]});return api('/api/admin/availability?date='+date.value+(until&&until.value?'&date_to='+until.value:'')+(id?'&event_type='+type+'&event_id='+id:''));}});
+    return PikolAvailability.bind({start:start,end:end,box:box,label:humanTime,courts:function(){return selectedCourts(host,prefix+'-court');},watch:[date,courts].concat(until?[until]:[]),load:function(){
+      var eventId=typeof id==='function'?id():id;
+      if(!date.value||!selectedCourts(host,prefix+'-court').length)return Promise.resolve({courts:[]});
+      return api('/api/admin/availability?date='+date.value+(until&&until.value?'&date_to='+until.value:'')+(eventId?'&event_type='+type+'&event_id='+eventId:''));
+    }});
   }
   function venueCourtMoveFields(prefix,booking){
     var court=COURTS.find(function(c){return Number(c.id)===Number(booking.court_id);});
@@ -2779,7 +2784,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
     if(b.counter_checkout_id&&b.status==='checkout_hold')actions.push('<button class="btn btn-primary" data-counter-payment="'+b.counter_checkout_id+'">Review Payment</button>');
     return window.PikolVenueUI.segmentsHtml(b,{humanTime,money,adminActions:staffCan('confirm_bookings')})+
       '<div class="counter-tools">'+actions.join('')+counterActions(b)+'</div><div class="booking-detail-intro"><span>Reference <strong>' + esc(b.reference) + '</strong></span>' + badge(b.status) + '</div><div class="booking-detail-grid">' +
-      section('court', 'Booking summary', rows([['Court',b.court_name],['Booking purpose',bookingPurposeLabel(b)],
+      section('court', 'Booking summary', rows([[b.multi_venue?'Venue':'Court',b.multi_venue?b.venue_name:b.court_name],['Booking purpose',bookingPurposeLabel(b)],
         ['Court amount',money(Number(b.amount||0)-eventFee)],
         ...(eventFee?[['Private event fee',money(eventFee)],['Fee description',b.private_event_fee_description],['Booking total',money(b.amount)]]:[]),
         ['PIKOL Credit used',Number(b.credit_used||0)>0?money(b.credit_used):'—'],['Balance due',balance]])) +
@@ -2798,7 +2803,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
       var segments=b.segments?.length?b.segments:[b];
       segments.filter(s=>s.status==='confirmed'&&s.end_time!=='00:00').forEach(function(s){
         actions.push('<button type="button" class="btn btn-outline btn-sm" data-counter-extend="'+Number(s.id)+'">Extend Booking'+
-          (b.segments?.length?' · '+esc((s.court_name||'Court')+' '+humanTime(s.end_time)):'')+'</button>');
+          (b.segments?.length?' · '+esc((b.multi_venue&&s.venue_name?s.venue_name+' — ':'')+(s.court_name||'Court')+' '+humanTime(s.end_time)):'')+'</button>');
       });
     }
     if(['walk_in','extension'].includes(b.booking_source)&&b.payment_id&&PikolCounter.can(USER,b.booking_source)){
@@ -2808,7 +2813,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
   }
   function bookingRowHtml(b) {
     return '<tr><td class="num">' + esc(b.reference) + '</td><td>' + esc(b.player_name) + '<div class="tiny muted">' +
-      esc(b.customer_type==='guest'?'Guest (No Account)':b.player_email) + '</div></td><td>' + esc(b.court_name) +
+      esc(b.customer_type==='guest'?'Guest (No Account)':b.player_email) + '</div></td><td>' + esc(b.multi_venue?b.venue_name:b.court_name) +
       '<div class="booking-purpose-tag" data-booking-purpose="'+esc(b.booking_purpose||'just_playing')+'">'+esc(bookingPurposeLabel(b))+'</div></td><td>' + humanDate(b.booking_date) +
       '<div class="tiny muted num booking-time-range">' + window.PikolVenueUI.timeLabel(b,{humanTime}) + '</div></td><td>' +
       esc(money(b.amount)) + '</td><td>' + esc(b.payment_method ? b.payment_method.toUpperCase() : '—') +
@@ -2893,7 +2898,9 @@ body.admin-app.role-ready #view-app{visibility:visible}
       api('/api/courts').then(function(rows){COURTS=rows||[];}):Promise.resolve();
     return Promise.all([api('/api/admin/bookings?' + p.toString()),courtsReady]).then(function (results) {
       if(request!==bookingsRequest)return;
-      var rows=results[0];
+      var rows=results[0].map(function(b){
+        return b.venue_scoped_segment?{...b,segments:[b]}:b;
+      });
       BOOKINGS = rows;
       var confirmedView = false;
       $('#bookings-confirmed-groups').classList.toggle('hidden', !confirmedView);
@@ -3011,7 +3018,8 @@ body.admin-app.role-ready #view-app{visibility:visible}
     if(action==='status'&&!window.PikolVenueUI.attendanceEnded(slot)){
       toast('Available only after this court slot ends (Manila time).','error');return;
     }
-    var label=(group.venue_name||'Venue')+' — '+slot.court_name+' · '+slot.booking_date+' '+humanTime(slot.start_time)+'–'+humanTime(slot.end_time);
+    var venueName=slot.venue_name||group.venue_name||'Venue';
+    var label=venueName+' — '+slot.court_name+' · '+slot.booking_date+' '+humanTime(slot.start_time)+'–'+humanTime(slot.end_time);
     var endpoint='/api/admin/booking-segments/'+encodeURIComponent(slot.id)+'/'+action;
     function done(message){toast(message,'success');return Promise.all([loadBookings(),loadDashboard()]);}
     if(action==='status'){
@@ -3022,11 +3030,11 @@ body.admin-app.role-ready #view-app{visibility:visible}
       return;
     }
     if(action!=='reschedule'&&action!=='venue-cancel')return;
-    var sameVenue=Number(group.venue_id||0);
+    var sameVenue=Number(slot.venue_id||group.venue_id||0);
     var choices=COURTS.filter(function(ct){return ct.status==='active'&&!ct.retired_at&&Number(ct.venue_id)===sameVenue;});
     var schedule='<div class="vg-slot-reschedule" id="gs-schedule">'+
-      '<div class="field"><label class="label" for="gs-court">Court · '+esc(group.venue_name)+'</label><select class="select" id="gs-court">'+choices.map(function(ct){return '<option value="'+ct.id+'"'+(Number(ct.id)===Number(slot.court_id)?' selected':'')+'>'+esc(ct.name)+'</option>';}).join('')+'</select></div>'+
-      '<div class="grid cols-2"><div class="field"><label class="label" for="gs-date">Date</label><input class="input" type="date" id="gs-date" value="'+esc(slot.booking_date)+'"></div>'+
+      '<div class="field"><label class="label" for="gs-court">Court · '+esc(venueName)+'</label><select class="select" id="gs-court">'+choices.map(function(ct){return '<option value="'+ct.id+'"'+(Number(ct.id)===Number(slot.court_id)?' selected':'')+'>'+esc(ct.name)+'</option>';}).join('')+'</select></div>'+
+      '<div class="grid cols-2"><div class="field"><label class="label" for="gs-date">Date</label><input class="input" type="date" id="gs-date" value="'+esc(slot.booking_date)+'"'+(group.multi_venue?' readonly':'')+'></div>'+
       '<div class="field"><label class="label" for="gs-time">Start time</label><input class="input" type="time" id="gs-time" value="'+esc(slot.start_time)+'" step="900"></div></div>'+ 
       '<p class="tiny muted">Same venue, original slot duration and group payment. Availability checked before saving.</p></div>';
     var cancel=action==='venue-cancel',body='<p><strong>'+esc(label)+'</strong></p>'+
@@ -4016,10 +4024,11 @@ body.admin-app.role-ready #view-app{visibility:visible}
       '<div class="field"><label class="label" for="op-description">Description</label><textarea class="textarea" id="op-description" maxlength="2000">'+esc(e.description||'')+'</textarea></div>'+
       '<div class="field"><label class="label" for="op-rules">House rules</label><textarea class="textarea" id="op-rules" maxlength="3000">'+esc(e.house_rules||'')+'</textarea></div>'+
       '<div class="field"><label class="label" for="op-poster">Poster image URL</label><input class="input" id="op-poster" maxlength="400" value="'+esc(e.poster_url||'')+'">'+
-      '<div class="op-poster-preview" data-op-poster-preview></div>'+
+      '<div class="op-poster-preview" data-op-poster-preview></div><p class="tiny muted" data-op-poster-status role="status"></p>'+
       '<button class="btn btn-outline btn-sm" type="button" id="op-poster-upload">Upload poster</button> '+
       '<input type="file" id="op-poster-file" accept="image/png,image/jpeg,image/webp" class="hidden">'+
-      '<button class="btn btn-outline btn-sm" type="button" id="op-poster-generate">Generate event poster</button></div>';
+      '<button class="btn btn-outline btn-sm" type="button" id="op-poster-generate">Generate event poster</button> '+
+      '<button class="btn btn-outline btn-sm" type="button" data-op-poster-download-saved hidden>Download Facebook PNG</button></div>';
   }
 
   function wireOpenPlayAvailability(host,currentId) {
@@ -4056,16 +4065,45 @@ body.admin-app.role-ready #view-app{visibility:visible}
     return body;
   }
 
-  function publicOpenPlayUrl(id) {
+  function publicOpenPlayUrl(event) {
+    if (event.registration_url) return event.registration_url;
     var url=new URL('index.html',location.href);
-    url.searchParams.set('openplay',id);
+    url.searchParams.set('openplay',event.id);
     return url.href;
   }
 
-  function wireOpenPlayPosters(host,event) {
+  function openPlayPosterDetails(event) {
+    if(!event)return '';
+    var courts=(event.court_ids||[event.court_id]).filter(Boolean).map(Number).sort(function(a,b){return a-b;});
+    return JSON.stringify([event.title,Number(event.entrance_fee),Number(event.capacity),event.event_date,event.start_time,event.end_time,Number(event.venue_id),courts]);
+  }
+
+  function openPlayPosterFilename(title) {
+    return (String(title||'pikol-open-play').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,72)||'pikol-open-play')+'.png';
+  }
+
+  function openPlayPosterPreview(canvas,event,ready) {
+    var status=ready?(event.published?'Saved as the event poster. Download the PNG to share on Facebook.':
+      'Saved to your draft. Publish the event before sharing so the QR opens registration.'):
+      (event.id?'Save the event to attach this poster and enable download.':'Create the event to add its registration QR and attach this poster automatically.');
+    var dialog=modal({title:ready?'Event poster ready':'Event poster preview',wide:true,
+      body:'<p>'+status+'</p><div class="op-poster-preview"></div>'+
+        (ready?'<button type="button" data-op-poster-download class="btn btn-primary">Download Facebook PNG</button>':''),
+      cancelText:'Back'});
+    $('.op-poster-preview',dialog).appendChild(canvas);
+    if(ready)$('[data-op-poster-download]',dialog).onclick=function(){
+      PikolOpenPlayPoster.download(canvas,openPlayPosterFilename(event.title));
+    };
+  }
+
+  function wireOpenPlayPosters(host,getEvent,setEvent) {
     var field=$('#op-poster',host),file=$('#op-poster-file',host),preview=$('[data-op-poster-preview]',host);
+    var status=$('[data-op-poster-status]',host),download=$('[data-op-poster-download-saved]',host);
+    var selectedGenerated=!!getEvent()?.poster_generated,pendingPoster=false,working=false;
     function showPreview() {
       preview.replaceChildren();
+      var saved=getEvent();
+      download.hidden=!saved?.poster_generated||field.value.trim()!==saved.poster_url||pendingPoster;
       if(!field.value)return;
       var url;
       try {url=new URL(assetUrl(field.value),location.href);}catch(_){return;}
@@ -4076,59 +4114,119 @@ body.admin-app.role-ready #view-app{visibility:visible}
       img.onerror=function(){img.remove();};
       preview.appendChild(img);
     }
-    function upload(mime,data) {
-      return api('/api/admin/events/upload-image',{method:'POST',body:{kind:'poster',mime:mime,data:data}}).then(function(result){
-        field.value=result.url;
-        showPreview();
-        toast('Poster ready. Save the event to apply it.','success');
-      });
+    function draw(values,url) {
+      var event={...values,venue_name:values.venue_name||$('#op-venue',host).selectedOptions[0]?.textContent};
+      var logo=BRAND.app_logo_url||BRAND.logo_url;
+      return PikolOpenPlayPoster.poster(event,{name:BRAND.facility_name,logo:logo?assetUrl(logo):''},url);
+    }
+    async function attach(saved,canvas) {
+      if(!saved.registration_url)throw Error('The event registration link is unavailable. Reopen the event and try again.');
+      canvas=canvas||await draw(saved,publicOpenPlayUrl(saved));
+      var updated=await api('/api/admin/open-play/'+saved.id+'/poster',{method:'POST',body:{
+        mime:'image/png',data:canvas.toDataURL('image/png').split(',')[1],expected_updated_at:saved.updated_at
+      }});
+      setEvent(updated);
+      selectedGenerated=true;
+      pendingPoster=false;
+      field.value=updated.poster_url;
+      status.textContent='Poster attached to this event.';
+      showPreview();
+      signalPublicRefresh();
+      return canvas;
     }
     $('#op-poster-upload',host).onclick=function(){file.click();};
-    file.onchange=function(){
+    file.onchange=async function(){
       var selected=this.files[0];this.value='';
       if(!selected)return;
       if(selected.size>12*1024*1024)return toast('Image is too large (max 12 MB).','error');
-      var reader=new FileReader();
-      reader.onload=function(){upload(selected.type,reader.result).catch(function(error){toast(error.message,'error');});};
-      reader.readAsDataURL(selected);
+      if(working||$('[data-confirm]',host).disabled)return;
+      working=true;
+      try {
+        var result=await api('/api/admin/events/upload-image',{method:'POST',body:{kind:'poster',mime:selected.type,data:await fileAsDataUrl(selected)}});
+        selectedGenerated=false;pendingPoster=false;
+        field.value=result.url;
+        status.textContent='Poster ready. Save the event to apply it.';
+        showPreview();
+      } catch(error){toast(error.message,'error');}
+      finally{working=false;}
     };
+    field.addEventListener('input',function(){
+      selectedGenerated=false;pendingPoster=false;download.hidden=true;status.textContent='';
+    });
     field.addEventListener('change',showPreview);
+    download.onclick=async function(){
+      try {
+        var response=await fetch(assetUrl(getEvent().poster_url));
+        if(!response.ok)throw Error('Could not download the poster. Please try again.');
+        var url=URL.createObjectURL(await response.blob()),link=document.createElement('a');
+        link.href=url;link.download=openPlayPosterFilename(getEvent().title);
+        document.body.appendChild(link);link.click();link.remove();
+        setTimeout(function(){URL.revokeObjectURL(url);},1000);
+      } catch(error){toast(error.message,'error');}
+    };
     showPreview();
     $('#op-poster-generate',host).onclick=async function(){
       var button=this;
+      if(working||$('[data-confirm]',host).disabled)return;
+      working=true;
       busy(button,true);
       try {
-        var values=readOpenPlayForm(host);
-        values.venue_name=$('#op-venue',host).selectedOptions[0].textContent;
-        values.court_name=COURTS.filter(function(court){return values.court_ids.includes(court.id);}).map(function(court){return court.name;}).join(', ');
-        var brand={name:BRAND.facility_name,logo:(BRAND.logo_url||BRAND.app_logo_url)?assetUrl(BRAND.logo_url||BRAND.app_logo_url):''};
-        var canvas=await PikolOpenPlayPoster.poster(values,brand,event?.published?publicOpenPlayUrl(event.id):null);
-        if(!host.isConnected)return;
-        var dialog=modal({title:'Event poster preview',wide:true,body:'<div class="op-poster-preview"></div><button type="button" data-op-poster-download class="btn btn-outline">Download PNG</button>',
-          confirmText:field.value?'Replace event poster':'Use event poster',onConfirm:function(){return upload('image/png',canvas.toDataURL('image/png'));}});
-        $('.op-poster-preview',dialog).appendChild(canvas);
-        $('[data-op-poster-download]',dialog).onclick=function(){PikolOpenPlayPoster.download(canvas,'pikol-open-play.png');};
+        var values=readOpenPlayForm(host),saved=getEvent();
+        var canvas=await draw(values,saved?.registration_url);
+        selectedGenerated=true;pendingPoster=true;download.hidden=true;
+        if(saved?.id&&openPlayPosterDetails(saved)===openPlayPosterDetails(values)){
+          status.textContent='Saving poster…';
+          await attach(saved,canvas);
+          openPlayPosterPreview(canvas,getEvent(),true);
+        }else{
+          status.textContent=saved?.id?'Poster ready to attach when you save changes.':'Poster ready to attach when you create the event.';
+          openPlayPosterPreview(canvas,{...values,id:saved?.id},false);
+        }
       } catch(error) {toast(error.message,'error');}
-      finally {busy(button,false);}
+      finally {working=false;busy(button,false);}
+    };
+    return {
+      working:function(){return working;},
+      shouldAttach:function(values,event){return selectedGenerated&&(pendingPoster||openPlayPosterDetails(values)!==openPlayPosterDetails(event));},
+      attach:attach,
+      retry:function(){status.textContent='Event saved. Select Retry poster to finish attaching it.';download.hidden=true;}
     };
   }
 
   function openPlayEditor(event) {
-    var editing=!!event;
+    var editing=!!event,working=false,posters,retrySnapshot;
     var host=modal({title:editing?'Edit Open Play event':'New Open Play event',wide:true,
       confirmText:editing?'Save changes':'Create event',body:openPlayForm(event),
-      onConfirm:function(dialog){
-        return api('/api/admin/open-play'+(editing?'/'+event.id:''),{method:editing?'PUT':'POST',body:readOpenPlayForm(dialog)})
-          .then(async function(saved){
-            toast(editing?'Open Play event updated.':'Open Play event created.','success');
-            if(!editing)OP_BUCKET='active';
-            await loadOpenPlay();
-            return loadOpenPlayRegistrations(saved.id);
-          });
+      canDismiss:function(){return !working&&!posters?.working();},
+      onConfirm:async function(dialog){
+        if(posters.working())return false;
+        working=true;
+        try {
+          var values=readOpenPlayForm(dialog),snapshot=JSON.stringify(values);
+          var attach=posters.shouldAttach(values,event),canvas;
+          if(snapshot!==retrySnapshot){
+            event=await api('/api/admin/open-play'+(event?.id?'/'+event.id:''),{method:event?.id?'PUT':'POST',body:values});
+            retrySnapshot=snapshot;
+          }
+          if(attach){
+            try {canvas=await posters.attach(event);}
+            catch(error){
+              posters.retry();
+              $('[data-confirm]',dialog).dataset.text='Retry poster';
+              await loadOpenPlay();
+              throw error;
+            }
+          }
+          toast(canvas?'Event and poster saved.':editing?'Open Play event updated.':'Open Play event created.','success');
+          if(!editing)OP_BUCKET='active';
+          await loadOpenPlay();
+          await loadOpenPlayRegistrations(event.id);
+          if(canvas)openPlayPosterPreview(canvas,event,true);
+        }finally{working=false;}
       }});
     wireEventVenue(host,'op',event||{});
-    wireOpenPlayAvailability(host,event?.id);
-    wireOpenPlayPosters(host,event);
+    wireOpenPlayAvailability(host,function(){return event?.id;});
+    posters=wireOpenPlayPosters(host,function(){return event;},function(saved){event=saved;});
   }
 
 
@@ -4228,13 +4326,13 @@ body.admin-app.role-ready #view-app{visibility:visible}
   }
 
   function openPlayRegistrationQr(event) {
-    var url=publicOpenPlayUrl(event.id);
+    var url=publicOpenPlayUrl(event);
     var host=modal({title:'Open Play registration QR',body:'<div data-op-qr-image></div><p><a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(url)+'</a></p>',cancelText:'Close'});
     if(window.PIKOL_QR?.svg)$('[data-op-qr-image]',host).innerHTML=window.PIKOL_QR.svg(url,230);
   }
 
   function copyOpenPlayRegistrationLink(event) {
-    var url=publicOpenPlayUrl(event.id);
+    var url=publicOpenPlayUrl(event);
     var copy=navigator.clipboard?.writeText(url)||Promise.reject();
     return copy.then(function(){toast('Event link copied.','success');})
       .catch(function(){modal({title:'Event link',body:'<input class="input" aria-label="Event link" readonly value="'+esc(url)+'">',cancelText:'Close'});});
@@ -4596,7 +4694,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
   };
 
   /* ---------- In-Charge PWA push ---------- */
-  var ADMIN_SW_VERSION='129-venue-highlight';
+  var ADMIN_SW_VERSION='134-booking-event-banner';
   var PUSH_PREP={reg:null,publicKey:null,serverStatus:null,ready:false,error:null,promise:null};
   function b64ToUint8(s){s=String(s||'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var raw=atob(s),a=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);return a;}
   function bytesEqual(a,b){if(!a||!b)return false;var x=new Uint8Array(a),y=new Uint8Array(b);if(x.length!==y.length)return false;for(var i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true;}

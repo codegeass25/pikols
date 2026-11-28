@@ -112,10 +112,15 @@
   }
   function segmentsHtml(booking,c) {
     if(!booking?.segments?.length)return '';
-    return '<details class="vg-segments"><summary>'+esc(booking.venue_name)+' · '+booking.segments.length+' slots · '+(booking.duration_minutes/60)+' court-hours</summary><ul>'+booking.segments.map(function(slot){
+    const count=booking.segments.length;
+    const venueSummary=booking.multi_venue&&!booking.venue_scoped_segment
+      ?(booking.venues||[]).map(venue=>venue.name).join(' · ')||booking.venue_name:booking.venue_name;
+    const totals=booking.venue_scoped_segment?'':'<div class="tiny muted vg-slot-total">Subtotal '+c.money(booking.base_amount)+' · Discount '+c.money(booking.discount_amount||0)+' · Credit '+c.money(booking.credit_used||0)+' · Original group payable '+c.money(booking.amount||0)+'<br><strong>One original payment; individual slot actions do not duplicate payments.</strong></div>';
+    return '<details class="vg-segments"><summary>'+esc(venueSummary)+' · '+count+(count===1?' slot':' slots')+' · '+(booking.duration_minutes/60)+' court-hours</summary><ul>'+booking.segments.map(function(slot){
       var controls=(c.adminActions&&slot.status==='confirmed')?'<div class="vg-slot-actions" role="group" aria-label="Actions for slot '+esc(slot.start_time)+'">'+attendanceButtons(slot,true)+'<button type="button" class="btn btn-outline btn-sm" data-group-slot="venue-cancel" data-slot-id="'+slot.id+'">Venue Cancel / Resolve</button><button type="button" class="btn btn-outline btn-sm" data-group-slot="reschedule" data-slot-id="'+slot.id+'">Reschedule</button></div>':'';
-      return '<li class="vg-slot-item"><div class="vg-slot-primary"><strong>'+esc(slot.court_name)+'</strong><span>'+esc(slot.booking_date)+' · '+c.humanTime(slot.start_time)+' – '+c.humanTime(slot.end_time)+'</span><strong>'+c.money(slot.amount)+'</strong><span class="vg-slot-status vg-slot-status-'+esc(slot.status)+'">'+esc(String(slot.status||'').replace(/_/g,' '))+'</span></div>'+controls+'</li>';
-    }).join('')+'</ul><div class="tiny muted vg-slot-total">Subtotal '+c.money(booking.base_amount)+' · Discount '+c.money(booking.discount_amount||0)+' · Credit '+c.money(booking.credit_used||0)+' · Original group payable '+c.money(booking.amount||0)+'<br><strong>One original payment; individual slot actions do not duplicate payments.</strong></div></details>';
+      const courtLabel=booking.multi_venue&&slot.venue_name?slot.venue_name+' — '+slot.court_name:slot.court_name;
+      return '<li class="vg-slot-item"><div class="vg-slot-primary"><strong>'+esc(courtLabel)+'</strong><span>'+esc(slot.booking_date)+' · '+c.humanTime(slot.start_time)+' – '+c.humanTime(slot.end_time)+'</span><strong>'+c.money(slot.amount)+'</strong><span class="vg-slot-status vg-slot-status-'+esc(slot.status)+'">'+esc(String(slot.status||'').replace(/_/g,' '))+'</span></div>'+controls+'</li>';
+    }).join('')+'</ul>'+totals+'</details>';
   }
   function timeLabel(b,c){return b.segments?.length?b.segments.length+' slots · '+(b.duration_minutes/60)+' court-hours':c.humanTime(b.start_time)+' – '+c.humanTime(b.end_time);}
   function ratesHtml(ct,c){return (ct.pricing_periods||[]).map(p=>'<span><strong>'+c.money(p.rate)+'</strong><small>/hr · '+esc(p.label)+' '+c.humanTime(p.start)+' – '+c.humanTime(p.end)+'</small></span>').join('');}

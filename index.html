@@ -37,7 +37,7 @@
 <link rel="stylesheet" href="occasion-promotions.css?v=83">
 <script src="tournament-view.js"></script>
 <link rel="stylesheet" href="styles.css" />
-<link rel="stylesheet" href="booking-premium.css?v=120-venue-booking" />
+<link rel="stylesheet" href="booking-premium.css?v=134-booking-event-banner" />
 <link rel="preload" as="image" href="assets/booking/hero-court.jpg" fetchpriority="high" />
 
 <style id="checkout-hold-style">
@@ -269,16 +269,19 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #btn-help{font-weight:900;font-size:1rem;line-height:1}
 .terms-modal-host .modal,.guide-modal-host .modal{width:min(880px,calc(100vw - 24px));max-height:min(86vh,820px);display:flex;flex-direction:column;overflow:hidden}
 /* Help needs a definite viewport-relative height so its active tab becomes the scroll viewport instead of being clipped by an auto-sized parent. */
-.guide-modal-host .modal{height:min(820px,86vh);height:min(820px,86dvh);max-height:86vh;max-height:86dvh}
+.player-app .guide-modal-host .modal{height:min(820px,86vh);height:min(820px,86dvh);max-height:86vh;max-height:86dvh;align-items:stretch;justify-content:flex-start}
+.player-app .guide-modal-host .modal > :is(.modal-head,.modal-body,.modal-foot){width:100%;max-width:100%;min-width:0;align-self:stretch}
 .terms-modal-host .modal-head,.guide-modal-host .modal-head{flex:0 0 auto}
 .terms-modal-host .modal-body{flex:1 1 auto;min-height:0;overflow:hidden;padding:0;display:flex}
 .guide-modal-host .modal-body{flex:1 1 0;min-height:0;overflow:hidden;padding:0;display:flex}
 .terms-shell{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;height:100%;width:100%;overflow:hidden}
 .guide-shell{display:grid;grid-template-rows:auto minmax(0,1fr);flex:1 1 0;min-height:0;height:100%;width:100%;overflow:hidden}
 .terms-tabs,.guide-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:12px 16px;border-bottom:1px solid var(--border,#dde5e1);background:var(--surface,#fff);flex:0 0 auto}
-.guide-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.guide-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 .terms-tab,.guide-tab{border:1px solid var(--border,#dce5e0);background:color-mix(in srgb,var(--surface,#fff) 92%,var(--brand-primary,#0f3d32) 8%);color:var(--text,#17231f);border-radius:10px;padding:9px 8px;font:800 .76rem/1.25 inherit;cursor:pointer;min-height:44px}
 .terms-tab.is-active,.guide-tab.is-active{background:var(--brand-primary,#0f3d32);border-color:var(--brand-primary,#0f3d32);color:#fff}
+.guide-shell :is(.terms-tab,.guide-tab){color:var(--text-primary)}
+.guide-shell :is(.terms-tab,.guide-tab).is-active{background:var(--premium-lime);border-color:var(--premium-lime);color:#182509}
 .terms-panels{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:18px 20px 24px;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}
 .guide-panels{position:relative;overflow:hidden;padding:0;min-height:0;height:100%}
 .terms-panel,.guide-panel{display:none}
@@ -295,6 +298,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .terms-panel h4,.guide-panel h4{margin:18px 0 7px;font-size:.9rem}
 .terms-panel p,.guide-panel p{margin:0 0 10px;line-height:1.55;color:var(--muted,#52615c)}
 .terms-panel ul,.guide-panel ul{margin:8px 0 14px;padding-left:20px;display:grid;gap:7px;color:var(--muted,#52615c);line-height:1.5}
+.guide-shell :is(.guide-panel p,.guide-panel ul,.guide-meta){color:var(--text-secondary)}
 .terms-callout,.guide-callout{border:1px solid rgba(194,65,12,.25);background:#fff7ed;color:#7c2d12;padding:12px 14px;border-radius:12px;margin:10px 0 14px;line-height:1.5}
 .terms-callout strong,.guide-callout strong{color:inherit}
 .terms-accept-bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--border,#dde5e1);background:var(--surface,#fff);flex:0 0 auto}
@@ -343,11 +347,11 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .guide-panel .terms-shell{height:auto;min-height:0;overflow:visible;display:block}.guide-panel .terms-panels{overflow:visible;padding:14px 0 0}.guide-panel .terms-tabs{padding:10px 0;background:transparent}
 @media(max-width:1024px){
   .terms-modal-host .modal{max-height:90vh;max-height:90dvh}
-  .guide-modal-host .modal{height:90vh;height:90dvh;max-height:90vh;max-height:90dvh}
+  .player-app .guide-modal-host .modal{height:90vh;height:90dvh;max-height:90vh;max-height:90dvh}
 }
 @media(max-width:720px){
   .terms-modal-host .modal{width:calc(100vw - 12px);max-height:94vh;max-height:94dvh;border-radius:14px}
-  .guide-modal-host .modal{width:calc(100vw - 12px);height:94vh;height:94dvh;max-height:94vh;max-height:94dvh;border-radius:14px}
+  .player-app .guide-modal-host .modal{width:calc(100vw - 12px);height:94vh;height:94dvh;max-height:94vh;max-height:94dvh;border-radius:14px}
   .terms-tabs,.guide-tabs{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:6px}
   .terms-tab:last-child{grid-column:1/-1}
   .terms-panels{padding:14px 14px 20px}
@@ -367,15 +371,15 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <link rel="stylesheet" href="tournament-premium.css?v=67" />
 <script src="event-carousel.js?v=90-event-peek"></script>
 <script src="tournament-premium.js?v=127-accountless"></script>
-<link rel="stylesheet" href="venue-booking.css?v=129-venue-highlight">
-<script src="venue-ui.js?v=120-venue-booking"></script>
-<script src="booking-purpose.js?v=127-accountless"></script>
-<script src="venue-matrix.js?v=129-venue-highlight"></script>
+<link rel="stylesheet" href="venue-booking.css?v=132-upcoming-events">
+<script src="venue-ui.js?v=130-multi-venue"></script>
+<script src="booking-purpose.js?v=130-multi-venue"></script>
+<script src="venue-matrix.js?v=130-multi-venue"></script>
 <link rel="apple-touch-icon" href="icons/wenjelly-v73-apple.png" />
 <link rel="stylesheet" href="mobile-fit.css?v=126-checkout-assets" />
 <link rel="stylesheet" href="event-carousel.css?v=90-event-peek" />
 <link rel="stylesheet" href="universal-responsive.css?v=101-responsive-v2-rotation-20261015" />
-<link rel="stylesheet" href="booking-purpose.css?v=127-accountless" />
+<link rel="stylesheet" href="booking-purpose.css?v=130-multi-venue" />
 </head>
 <body class="player-app">
 
@@ -393,13 +397,13 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <div id="view-app">
   <header class="appbar">
     <div class="container appbar-inner">
-      <div class="brand">
-        <div class="brand-logo" id="app-logo">PB</div>
-        <div class="brand-text">
-          <div class="brand-name" id="app-name">Pickleball Club</div>
-          <div class="brand-tagline" id="app-tagline">Court booking</div>
-        </div>
-      </div>
+      <button class="brand booking-brand-refresh" data-refresh-booking type="button" title="Refresh booking page" aria-label="Refresh WenJelly Sports Center booking page">
+        <span class="brand-logo" id="app-logo" aria-hidden="true"><img src="icons/wenjelly-v73-192.png" alt=""></span>
+        <span class="brand-text">
+          <span class="brand-name" id="app-name">WENJELLY SPORTS CENTER</span>
+          <span class="brand-tagline" id="app-tagline">WENJELLY</span>
+        </span>
+      </button>
       <span class="brand-pill">PIKOL</span>
       <nav class="site-nav" id="main-tabs" aria-label="Main navigation">
         <button class="tab is-active" data-goto="book" aria-current="page">Book Courts</button>
@@ -409,7 +413,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       </nav>
       <div class="site-actions">
         <span id="rt-status" class="hidden"><span id="rt-dot"></span><span id="rt-text"></span></span>
-        <button class="btn btn-ghost btn-icon" id="btn-help" type="button" aria-label="Help & User Guide" title="Help & User Guide">?</button>
+        <button class="btn btn-ghost btn-icon" id="btn-help" data-booking-help type="button" aria-label="Help & User Guide" title="Help & User Guide">?</button>
         <button type="button" class="btn btn-ghost" data-track-transaction>Track</button>
       </div>
     </div>
@@ -431,6 +435,10 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       <div class="hero-caption"><span></span><span>Promotional image</span></div>
     </section>
     <section id="occasion-promo-banner" class="oc-banner" hidden aria-live="polite"></section>
+    <section class="booking-events-card" id="booking-events-card" aria-labelledby="booking-events-title" hidden>
+      <div class="booking-side-heading"><h2 id="booking-events-title"><span class="booking-side-icon" aria-hidden="true">♜</span> Upcoming Events</h2><button class="booking-events-view-all" type="button" data-goto="tournaments">View All →</button></div>
+      <div id="booking-promo-events" class="booking-promo-events" aria-live="polite"></div>
+    </section>
     <div class="pikol-v72-layout"><div class="pikol-v72-booking-main">
     <section id="tab-book" class="site-sheet" aria-labelledby="booking-title">
       <div class="booking-page-head"><span class="eyebrow">BOOK YOUR GAME</span><h1 class="page-title" id="booking-title">Book a Court</h1><p class="page-subtitle" data-facility-name>WenJelly Pickleball Zone / PIKOL</p></div>
@@ -447,10 +455,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     </section>
     </div>
     <aside class="home-sidebar pikol-v72-promo-sidebar" aria-label="Club promotions">
-      <section class="booking-events-card" id="booking-events-card" aria-labelledby="booking-events-title" hidden>
-        <div class="booking-side-heading"><h2 id="booking-events-title"><span class="booking-side-icon" aria-hidden="true">♜</span> Upcoming Events</h2><button class="booking-events-view-all" type="button" data-goto="tournaments">View All →</button></div>
-        <div id="booking-promo-events" class="booking-promo-events" aria-live="polite"></div>
-      </section>
       <article class="membership-promo" id="booking-membership-promotion" hidden>
         <img src="assets/booking/membership.jpg" alt="" width="1200" height="600" loading="lazy" decoding="async" />
         <div class="promo-content"><span class="eyebrow">Membership Promo</span>
@@ -494,7 +498,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     </section>
     <section id="tab-membership" class="site-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="membership-title"><button class="sheet-close" data-close-sheet aria-label="Close membership">×</button><div class="membership-layout"><aside class="membership-sidebar"><div class="membership-wordmark"><span class="pickleball-mark" aria-hidden="true">●</span><strong data-facility-name>WENJELLY</strong><span>PICKLEBALL COMMUNITY</span><b class="brand-pill">PIKOL</b></div><button class="is-active" data-member-view="plans">Available Plans</button><button data-member-view="benefits">Benefits</button><p>Same Passion.<br>Bigger Community.</p></aside><div class="membership-main"><div class="membership-banner"><img src="assets/booking/membership.jpg" alt="Paddle and pickleball, promotional illustration"/><div><span class="eyebrow" data-facility-name>WENJELLY PICKLEBALL ZONE</span><h1 id="membership-title">Membership</h1><p>More than a membership — it's a community.</p></div></div><section class="section-shell" id="membership-plans-card"></section><div class="membership-note">A community that plays together, grows together.<span>Find your people. Make more time for the game.</span></div></div></div></section>
     </div>
-    <footer class="site-footer"><div class="footer-brand"><span class="pickleball-mark" aria-hidden="true">●</span><strong data-facility-name>WENJELLY PICKLEBALL ZONE</strong> / PIKOL</div><nav aria-label="Footer navigation"><button data-goto="book">Book Courts</button><button data-goto="openplay">Open Play</button><button data-goto="tournaments">Tournaments</button><button data-goto="membership">Membership</button></nav><span>Same Passion. Bigger Community.</span></footer>
+    <footer class="site-footer"><div class="footer-brand"><img class="footer-brand-logo" id="footer-logo" src="icons/wenjelly-v73-192.png" width="36" height="36" alt=""><span class="footer-brand-label"><strong data-facility-name>WENJELLY SPORTS CENTER</strong> <span>/ PIKOL</span></span></div><nav aria-label="Footer navigation"><button data-goto="book">Book Courts</button><button data-goto="openplay">Open Play</button><button data-goto="tournaments">Tournaments</button><button data-goto="membership">Membership</button></nav><span>Same Passion. Bigger Community.</span></footer>
   </main>
 
   <nav class="bottom-nav" aria-label="Primary">
@@ -502,6 +506,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       <button data-tab="book" class="is-active"><span class="ico" aria-hidden="true"><svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-9 3v4m-2-2h4"/></svg></span>Courts</button>
       <button type="button" data-track-transaction><span class="ico" aria-hidden="true"><svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h3"/></svg></span>Track</button>
       <button data-tab="tournaments"><span class="ico" aria-hidden="true"><svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v6a5 5 0 0 1-10 0V3Zm0 2H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4m-5 2v6m-4 1h8"/></svg></span>Events</button>
+      <button type="button" data-booking-help><span class="ico" aria-hidden="true"><svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-2.9 2.5-2.9 4m0 3h.01"/></svg></span>Help</button>
     </div>
   </nav>
 </div>
@@ -513,8 +518,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <script src="range-availability.js?v=56-android-native-scroll"></script>
 <script src="openplay-upgrades.js?v=accountless-1"></script>
 <link rel="stylesheet" href="openplay-upgrades.css?v=accountless-1">
-<script src="accountless-checkout.js?v=1"></script>
-<link rel="stylesheet" href="accountless-checkout.css?v=1">
+<script src="accountless-checkout.js?v=130-multi-venue"></script>
+<link rel="stylesheet" href="accountless-checkout.css?v=130-multi-venue">
 <script src="registration-guide.js?v=127-accountless"></script>
 <script>
 /* ================= shared runtime (player app) ================= */
@@ -564,7 +569,12 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   }
   document.addEventListener('error', function (event) {
     var img = event.target;
-    if (!img || !img.matches || !img.matches('.court-promo-image,.auth-hero-image,.booking-hero-image,.promo-image')) return;
+    if (!img || !img.matches || !img.matches('.court-promo-image,.auth-hero-image,.booking-hero-image,.promo-image,.open-play-banner-logo')) return;
+    if (img.classList.contains('open-play-banner-logo')) {
+      if (img.getAttribute('src') !== 'icons/wenjelly-v73-192.png') img.src = 'icons/wenjelly-v73-192.png';
+      else img.hidden = true;
+      return;
+    }
     var fallback = img.dataset.fallbackSrc || 'assets/booking/hero-court.jpg';
     var note = img.parentElement.querySelector('.court-image-note,.hero-caption span:last-child,.auth-hero-bottom > span');
     if (note) note.textContent = 'Promotional image';
@@ -596,6 +606,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     host.innerHTML =
       '<div class="modal" role="dialog" aria-modal="true" aria-label="' + esc(opts.title) + '">' +
       '<div class="modal-head"><h2 class="section-title">' + esc(opts.title) + '</h2>' +
+      (opts.protectCheckout ? '<button class="checkout-brand-refresh" type="button" data-refresh-booking aria-label="Refresh booking page" title="Refresh booking page"><span aria-hidden="true">' + $('#app-logo').innerHTML + '</span></button>' : '') +
       '<button class="btn btn-ghost btn-icon" data-close aria-label="Close">✕</button></div>' +
       '<div class="modal-body">' + (opts.body || '') + '</div>' +
       '<div class="modal-foot">' +
@@ -604,12 +615,13 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
         '" data-confirm data-loading="Working...">' + esc(opts.confirmText) + '</button>' : '') +
       '</div></div>';
     var returnFocus=document.activeElement;
+    if(opts.protectCheckout)host.dataset.refreshProtected='true';
     $('#modal-root').appendChild(host);
     enhanceDialog(host,opts);syncLayers();
     var didClose=false;
     function close() { if(didClose)return; didClose=true; host.remove(); document.removeEventListener('keydown', onKey); syncLayers(); if(returnFocus&&returnFocus.isConnected&&!returnFocus.closest('[inert]'))returnFocus.focus({preventScroll:true}); if(typeof opts.onClose==='function'){try{opts.onClose();}catch(_){} } }
     function cancel(){if(opts.onCancel){if(host.dataset.cancelling)return;host.dataset.cancelling='1';Promise.resolve().then(function(){return opts.onCancel(host);}).then(function(ok){if(ok!==false)close();}).catch(function(e){toast(e.message,'error');}).finally(function(){delete host.dataset.cancelling;});}else close();}
-    function onKey(e) { if (e.key === 'Escape') cancel(); }
+    function onKey(e) { if (e.key === 'Escape' && topLayer() === $('.modal',host)) cancel(); }
     document.addEventListener('keydown', onKey);
     $$('[data-close]', host).forEach(function (b) { b.onclick = cancel; });
     if (!opts.locked) host.addEventListener('mousedown', function (e) { if (e.target === host) cancel(); });
@@ -712,7 +724,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 
   var GUIDE_SECTIONS = [
     {id:'booking',label:'Booking',html:
-      '<h3>Book courts</h3><p>Choose your venue, date and court times. Enter your email at checkout. First-time players supply their details and identity images once. Review the total before reserving, then upload your receipt before the hold expires.</p><p>For Hosted Open Play, add your public event registration link. Players use that link to join the host’s event.</p><div class="guide-actions"><button class="btn btn-primary btn-sm" type="button" data-help-goto="book">Open Court Booking</button></div>'},
+      '<h3>Book courts</h3><p>Choose a date and your court times. For regular court rentals, you can book at several venues in one checkout when the times do not overlap.</p><p>Enter your email at checkout. First-time players supply their details and identity images once. Review the total, then upload your receipt before the hold expires.</p><p>For Hosted Open Play, add your public event registration link. Players use that link to join the host’s event.</p><div class="guide-actions"><button class="btn btn-primary btn-sm" type="button" data-help-goto="book">Open Court Booking</button></div>'},
     {id:'tracking',label:'Tracking',html:
       '<h3>Track a transaction</h3><p>Use the private tracking link from your confirmation email to check the current status. Contact venue management for cancellations, credits, refunds or changes to member information.</p><div class="guide-actions"><button class="btn btn-primary btn-sm" type="button" data-track-transaction>Track a transaction</button></div>'},
     {id:'events',label:'Events',html:
@@ -776,22 +788,26 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     if (b.brand_primary) { r.setProperty('--brand-primary', b.brand_primary); document.body.style.setProperty('--booking-brand-primary', b.brand_primary); }
     if (b.brand_secondary) r.setProperty('--brand-secondary', b.brand_secondary);
     if (b.brand_accent) r.setProperty('--brand-accent', b.brand_accent);
-    var name = b.facility_name || 'Pickleball Club';
+    var name = b.facility_name || 'WENJELLY SPORTS CENTER';
     document.title = name + ' \u2014 Court Booking';
     var initials = (b.short_name || name).trim().slice(0, 2).toUpperCase();
     /* app_logo_url is the main interface logo, logo_url is the fallback. */
     var appLogo = b.app_logo_url || b.logo_url || '';
     var bootLogo = b.boot_logo_url || b.logo_url || '';
-    [['#hero-logo', b.logo_url || appLogo], ['#app-logo', appLogo]].forEach(function (pair) {
-      var el = $(pair[0]); if (!el) return;
-      el.innerHTML = pair[1] ? '<img src="' + esc(assetUrl(pair[1])) + '" alt="' + esc(name) + ' logo" />' : esc(initials);
-    });
+    var logoSource = appLogo ? assetUrl(appLogo) : 'icons/wenjelly-v73-192.png';
+    $('#app-logo img').src = logoSource;
+    $('#footer-logo').src = logoSource;
+    $$('.open-play-banner-logo').forEach(function(img){img.hidden=false;img.src=logoSource;});
+    var heroLogo = $('#hero-logo'), heroLogoSource = b.logo_url || appLogo;
+    if (heroLogo) heroLogo.innerHTML = heroLogoSource ?
+      '<img src="' + esc(assetUrl(heroLogoSource)) + '" alt="' + esc(name) + ' logo" />' : esc(initials);
     var bl = $('#boot-logo');
     if (bl) bl.innerHTML = bootLogo ? '<img src="' + esc(assetUrl(bootLogo)) + '" alt="' + esc(name) + ' logo" />' : esc(initials);
     var bn = $('#boot-name'); if (bn) bn.textContent = name;
     if (b.favicon_url) $('#favicon').href = assetUrl(b.favicon_url);
     $('#app-name').textContent = name;
     $('#app-tagline').textContent = b.short_name || 'PICKLEBALL ZONE';
+    $('.booking-brand-refresh').setAttribute('aria-label', 'Refresh ' + name + ' booking page');
     $$('[data-facility-name]').forEach(function(el){el.textContent=name;});
     var heroSource = b.hero_image_url ? assetUrl(b.hero_image_url) : 'assets/booking/hero-court.jpg';
     $$('.booking-hero-image').forEach(function (img) {
@@ -872,6 +888,33 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   var showCheckoutConfirmation = checkoutUi.confirmation;
   var checkoutCreditHtml = checkoutUi.creditHtml;
 
+  var refreshApproved = false;
+  function hasUnfinishedCheckout() {
+    return !!(MULTI?.hasSelection() || checkoutUi.hasPrivateGrant() || $('[data-refresh-protected]'));
+  }
+  function reloadBookingPage() {
+    refreshApproved = true;
+    window.location.reload();
+  }
+  function requestBookingRefresh() {
+    var active = $('[data-refresh-protected]:not([inert])');
+    if (active?.dataset.cancelling || active?.querySelector('[data-confirm].is-loading')) {
+      toast('Please wait for the current checkout step to finish.', 'warning');
+      return;
+    }
+    if (!hasUnfinishedCheckout()) { reloadBookingPage(); return; }
+    modal({
+      title: 'Refresh booking page?', confirmText: 'Refresh page', cancelText: 'Keep working',
+      body: '<p>Refreshing will clear your selected times, any unsent details or receipts, and private checkout access in this tab. Any temporary hold may stay in place until it expires.</p>',
+      onConfirm: reloadBookingPage
+    });
+  }
+  window.addEventListener('beforeunload', function (event) {
+    if (refreshApproved || !hasUnfinishedCheckout()) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
+
   /* ---------- navigation ---------- */
   var TABS = ['dashboard','book','tournaments','membership'];
   function goto(tab) {
@@ -891,6 +934,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     if(tab==='membership')loadMembership();
   }
   document.addEventListener('click', function (e) {
+    if(e.target.closest('[data-refresh-booking]')){requestBookingRefresh();return;}
+    if(e.target.closest('[data-booking-help]')){showHelpGuide('booking');return;}
     if(e.target.closest('[data-track-transaction]')){checkoutUi.promptTracking();return;}
     var b = e.target.closest('[data-tab],[data-goto]');
     if (!b) return;
@@ -1333,10 +1378,16 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       var expiry=Date.parse(b.hold_expires_at||''), serverNow=Date.parse(b.server_now||''), offset=isFinite(serverNow)?serverNow-Date.now():0;
       if(!isFinite(expiry)){toast('The payment hold could not be started. Please choose the time again.','error');return;}
       var options = (PAYCFG.methods || []).map(function (m) { return '<option value="' + esc(m.key) + '"'+(m.available===false?' disabled':'')+'>' + esc(m.label) + (m.available===false?' · setup incomplete':'') + '</option>'; }).join('');
-      var dlg = modal({ title:'Full booking payment', locked:true, wide:true,initialFocus:'.modal-head [data-close]',onClose:stopTicker,
-        body:window.PikolVenueUI.segmentsHtml(b,{humanTime,money})+'<div class="checkout-hold-banner" id="pm-hold-banner"><div class="checkout-hold-copy"><strong>Time slot temporarily held</strong><span class="tiny">'+esc(b.court_name)+' · '+humanDate(b.booking_date)+' · '+window.PikolVenueUI.timeLabel(b,{humanTime})+'</span></div><span class="checkout-hold-count" id="pm-hold-count">--:--</span></div><div class="payment-checkout"><div class="payment-summary-card"><span class="eyebrow">'+esc(b.booking_purpose&&b.booking_purpose!=='just_playing'?window.PikolBookingPurpose.label(b.booking_purpose):'BOOKING')+'</span><strong class="num">'+esc(b.reference)+'</strong><div>'+esc(b.court_name)+' · '+humanDate(b.booking_date)+' · '+window.PikolVenueUI.timeLabel(b,{humanTime})+'</div>'+bookingFeeLines(b)+(creditUsed>0?'<div class="payment-total"><span>PIKOL Credit</span><strong>−'+esc(money(creditUsed))+'</strong></div>':'')+'<div class="payment-total"><span>Amount to pay</span><strong>'+esc(money(fee))+'</strong></div></div>'+
+      var timeSummary = b.multi_venue
+        ? humanDate(b.booking_date) + ' · ' + (b.venue_ids?.length || b.venues?.length) + ' venues'
+        : esc(b.court_name)+' · '+humanDate(b.booking_date)+' · '+window.PikolVenueUI.timeLabel(b,{humanTime});
+      var itinerary = b.multi_venue
+        ? window.PikolBookingPurpose.itineraryHtml(b.segments||[],{esc,money,humanTime,humanDate},{showAmounts:true})
+        : window.PikolVenueUI.segmentsHtml(b,{humanTime,money});
+      var dlg = modal({ title:'Full booking payment', protectCheckout:true, locked:true, wide:true,initialFocus:'.modal-head [data-close]',onClose:stopTicker,
+        body:'<div class="checkout-hold-banner" id="pm-hold-banner"><div class="checkout-hold-copy"><strong>'+(b.multi_venue?'All court times temporarily held':'Time slot temporarily held')+'</strong><span class="tiny">'+timeSummary+'</span></div><span class="checkout-hold-count" id="pm-hold-count">--:--</span></div>'+itinerary+'<div class="payment-checkout"><div class="payment-summary-card"><span class="eyebrow">'+esc(b.booking_purpose&&b.booking_purpose!=='just_playing'?window.PikolBookingPurpose.label(b.booking_purpose):'BOOKING')+'</span><strong class="num">'+esc(b.reference)+'</strong><div>'+timeSummary+'</div>'+bookingFeeLines(b)+(creditUsed>0?'<div class="payment-total"><span>PIKOL Credit</span><strong>−'+esc(money(creditUsed))+'</strong></div>':'')+'<div class="payment-total"><span>Amount to pay</span><strong>'+esc(money(fee))+'</strong></div></div>'+
           '<div class="field"><label class="label" for="pm-method">Payment method</label><select class="select" id="pm-method">'+options+'</select></div><div id="pm-details"></div></div>',
-        confirmText:'Submit payment', cancelText:'CANCEL BOOKING / RELEASE SLOT',
+        confirmText:'Submit payment', cancelText:b.multi_venue?'CANCEL BOOKING / RELEASE SLOTS':'CANCEL BOOKING / RELEASE SLOT',
         onCancel:function(h){
           if(submitted)return false;
           if(holdExpired)return true;
@@ -1458,7 +1509,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     var checkoutToken = checkout.checkout_token;
     methods=(methods||[]).filter(function(x){return x.available!==false;}); if(!methods.length){toast('No payment method is currently available.','error');return;}
     var opts=methods.map(function(x){return '<option value="'+esc(x.key)+'">'+esc(x.label)+'</option>'}).join('');
-    var dlg=modal({title:'Membership payment',wide:true,body:'<div class="payment-summary-card"><strong>'+esc(plan.name||'Membership')+'</strong><div class="payment-total"><span>Membership fee</span><strong>'+money(plan.price||0)+'</strong></div></div><div class="field"><label class="label">Payment method</label><select class="select" id="mb-method">'+opts+'</select></div><div id="mb-pay"></div>',confirmText:'Submit payment',onConfirm:function(h){
+    var dlg=modal({title:'Membership payment',protectCheckout:true,wide:true,body:'<div class="payment-summary-card"><strong>'+esc(plan.name||'Membership')+'</strong><div class="payment-total"><span>Membership fee</span><strong>'+money(plan.price||0)+'</strong></div></div><div class="field"><label class="label">Payment method</label><select class="select" id="mb-method">'+opts+'</select></div><div id="mb-pay"></div>',confirmText:'Submit payment',onConfirm:function(h){
       var method=$('#mb-method',h).value;
       
       var other=method==='other'?selectedOtherPayment(h,'mb'):{id:'',provider:''};
@@ -1616,7 +1667,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
         if(expired())throw new Error(expiredMessage);
       }
       var methods=(cfg.methods||[]).filter(function(x){return x.available!==false;});
-      var m=modal({title:'Pay '+money(opts.amountDue),wide:true,confirmText:'Submit payment',cancelText:'Close',onClose:release,
+      var m=modal({title:'Pay '+money(opts.amountDue),protectCheckout:true,wide:true,confirmText:'Submit payment',cancelText:'Close',onClose:release,
         body:'<div class="payment-checkout"><div class="payment-summary-card"><span class="eyebrow">EVENT PAYMENT</span><strong>'+esc(opts.eventName)+'</strong>'+(opts.subtitle?'<div class="s muted">'+esc(opts.subtitle)+'</div>':'')+'<div class="payment-total"><span>Amount due</span><strong>'+money(opts.amountDue)+'</strong></div></div><div class="field"><label class="label">Payment method</label><select class="select" id="pf-method">'+methods.map(function(x){return '<option value="'+esc(x.key)+'">'+esc(x.label)+'</option>';}).join('')+'</select></div><div id="pf-details"></div></div>',
         onConfirm:function(host){
           if(expired())throw new Error(expiredMessage);
@@ -1726,7 +1777,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       var partner = null;   /* verified same-division partner (registered player) */
       var partnerTimer = null, partnerQuery = 0;
       var m = modal({
-        title: 'Register — ' + tournamentName,
+        title: 'Register — ' + tournamentName, protectCheckout:true,
         confirmText: 'Submit registration',
         body:
           '<div class="stack" style="gap:14px">' +
@@ -1943,7 +1994,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       const schedule=whenText(event.event_date,event.start_time,event.end_time);
       let finalQuote;
       const dialog=modal({
-        title:'Join '+event.title,wide:true,confirmText:'Register',cancelText:'Back',
+        title:'Join '+event.title,protectCheckout:true,wide:true,confirmText:'Register',cancelText:'Back',
         body:'<p>'+esc(schedule)+'</p><p>'+esc([event.venue_name||event.location,event.court_name].filter(Boolean).join(' · '))+'</p>'+
           '<p>'+esc(PikolOpenPlay.capacitySummary(event))+' · '+esc(money(event.entrance_fee))+' per player</p>'+
           (event.house_rules?'<details><summary>House rules</summary><p class="op-rules">'+esc(event.house_rules)+'</p></details>':'')+
@@ -1963,6 +2014,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
             use_credit:!!checkout.private_benefits&&!!$('[data-op-use-credit]',host)?.checked,
           }});
           loadOpenPlay();
+          loadHomeEvents();
           dialog.close();
           if (!response.payment_required) return showCheckoutConfirmation(response,'Open Play registration confirmed');
           return openPaymentFlow({
@@ -2017,8 +2069,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     return window.PikolPremium.open(id,tournamentPremiumContext(),tab,silent);
   }
 
-  $('#btn-help').onclick=function(){showHelpGuide('booking');};
-
   /* Reference presentation: public home, focused dialogs, live club data. */
   var PUBLIC_COURTS = [], PUBLIC_EVENTS = [], PUBLIC_OPENPLAY = [];
   var sheetReturnFocus = null, sheetReturnScrollY = 0;
@@ -2034,7 +2084,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     var layer = topLayer(), overlay = $('#site-overlay');
     var siteOpen = !overlay.classList.contains('hidden') && !!overlay.querySelector('.site-sheet:not(.hidden)');
     var modalOpen = !!$('#modal-root .modal-host');
-    $$('.appbar,#tab-book,#tab-dashboard,.site-footer,.bottom-nav').forEach(function(el){el.inert=!!layer;});
+    $$('.appbar,#tab-book,#tab-dashboard,#booking-events-card,.site-footer,.bottom-nav').forEach(function(el){el.inert=!!layer;});
     overlay.inert = modalOpen;
     $$('#modal-root .modal-host').forEach(function(el){el.inert=!!layer && !el.contains(layer);});
     document.body.classList.toggle('site-layer-open',siteOpen);
@@ -2100,7 +2150,16 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   function promoImage(url,alt,cls){
     return '<img class="promo-image '+(cls||'')+'" src="'+esc(url?assetUrl(url):'assets/booking/hero-court.jpg')+'" alt="'+esc(alt)+(url?'':' — promotional illustration')+'" loading="lazy" decoding="async" data-fallback-src="assets/booking/hero-court.jpg" />';
   }
+  function openPlayCrest(){
+    const logo = BRAND.app_logo_url || BRAND.logo_url;
+    return '<img class="open-play-banner-logo" src="'+esc(logo?assetUrl(logo):'icons/wenjelly-v73-192.png')+'" alt="" width="40" height="40" />';
+  }
   function eventArtwork(e,type){
+    if(type==='openplay'){
+      return '<div class="open-play-banner" aria-hidden="true"><div class="open-play-banner-copy">'+
+        '<div class="open-play-banner-brand">'+openPlayCrest()+'<span data-facility-name>'+esc(BRAND.facility_name||'WENJELLY SPORTS CENTER')+'</span></div>'+
+        '<strong class="open-play-banner-title">'+esc(e.name||e.title||'Open Play')+'</strong></div></div>';
+    }
     return '<div class="event-artwork">'+promoImage(e.poster_url,e.name||e.title||'Club event')+(e.poster_url?'':'<span class="event-artwork-title">'+esc(e.name||e.title)+'</span>')+'</div>';
   }
   function loadHomeEvents(){
@@ -2108,29 +2167,26 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       var rows=[];
       if(results[0].status==='fulfilled'){PUBLIC_EVENTS=results[0].value;rows=rows.concat(PUBLIC_EVENTS.filter(function(e){return ['completed','cancelled'].indexOf(e.status)<0 && (!e.end_date&&!e.tournament_date || (e.end_date||e.tournament_date)>=ymd(new Date()));}).map(function(e){return {event:e,type:'tournament',date:e.tournament_date};}));}
       if(results[1].status==='fulfilled'){PUBLIC_OPENPLAY=results[1].value;rows=rows.concat(PUBLIC_OPENPLAY.filter(function(e){return e.status==='published'&&!eventEnded(e);}).map(function(e){return {event:e,type:'openplay',date:e.event_date};}));}
-      rows.sort(function(a,b){return String(a.date||'9999').localeCompare(String(b.date||'9999'));});
-      // Compact booking-page sidebar: authoritative public events, one reusable card per event.
-      // OPEN events are shown first; keep Tournament and Open Play represented where available.
+      rows.sort(function(a,b){return String(a.date||'9999').localeCompare(String(b.date||'9999')) ||
+        String(a.event.start_time||'99:99').localeCompare(String(b.event.start_time||'99:99'));});
       var eventHost=$('#booking-promo-events'),eventSection=$('#booking-events-card');
-      var sidebarRows=rows.filter(function(item){return item.event && item.event.id!=null && (item.type!=='tournament'||item.event.published!==false);});
+      var featuredRows=rows.filter(function(item){return item.event && item.event.id!=null && (item.type!=='tournament'||item.event.published!==false);});
       var openForPromo=function(item){var e=item.event;return item.type==='tournament'?!!e.registration_open:(e.status==='published'&&!e.full&&!e.registration_closed_reason&&!eventEnded(e)&&!(e.slots_left!=null&&Number(e.slots_left)<=0));};
-      sidebarRows.sort(function(a,b){return Number(openForPromo(b))-Number(openForPromo(a))||String(a.date||'9999').localeCompare(String(b.date||'9999'));});
-      // Include at least one of each type (when both are published/upcoming), maximum three cards.
-      var selectedSidebar=[],types=['tournament','openplay'];
-      types.forEach(function(type){var item=sidebarRows.find(function(r){return r.type===type;});if(item)selectedSidebar.push(item);});
-      sidebarRows.forEach(function(item){if(selectedSidebar.length<3&&!selectedSidebar.includes(item))selectedSidebar.push(item);});
-      selectedSidebar.sort(function(a,b){return Number(openForPromo(b))-Number(openForPromo(a))||String(a.date||'9999').localeCompare(String(b.date||'9999'));});
+      featuredRows.sort(function(a,b){return Number(openForPromo(b))-Number(openForPromo(a));});
+      var first=featuredRows[0],second=first&&(featuredRows.find(function(item){return item.type!==first.type;})||featuredRows[1]);
+      var featured=[first,second].filter(Boolean),unavailable=results.every(function(r){return r.status==='rejected';});
       if(eventHost && eventSection){
-        eventSection.hidden=!selectedSidebar.length && !results.every(function(r){return r.status==='rejected';});
-        eventHost.innerHTML=selectedSidebar.map(function(item){
+        eventSection.hidden=!featured.length&&!unavailable;
+        eventHost.innerHTML=featured.map(function(item){
           var e=item.event,open=openForPromo(item),full=item.type==='openplay'&&(e.full || (e.slots_left!=null&&Number(e.slots_left)<=0));
-          var status=open?'Registration Open':(full?'FULL':'Registration Closed');
+          const seats=item.type==='openplay'&&e.slots_left!=null?Number(e.slots_left):null;
+          var status=open?(seats===null?'Registration Open':seats+(seats===1?' slot available':' slots available')):(full?'FULL':'Registration Closed');
           var when=item.type==='tournament'?tnWhen(e):whenText(e.event_date,e.start_time,e.end_time);
-          var venue=e.venue||e.location||'';
+          var venue=e.venue||e.venue_name||e.location||'';
           return '<button type="button" class="booking-event-item" data-home-event="'+esc(item.type)+':'+esc(e.id)+'" aria-label="View '+esc(item.type==='tournament'?'tournament':'Open Play')+' '+esc(e.name||e.title||'event')+' details">'+
-            '<span class="booking-event-thumb">'+promoImage(e.poster_url,e.name||e.title||'Event poster')+'</span>'+
+            (item.type==='openplay'?'<span class="booking-event-thumb open-play-banner-thumb" aria-hidden="true">'+openPlayCrest()+'</span>':'<span class="booking-event-thumb">'+promoImage(e.poster_url,e.name||e.title||'Event poster')+'</span>')+
             '<span class="booking-event-copy"><span class="booking-event-type">'+(item.type==='tournament'?'TOURNAMENT':'OPEN PLAY')+'</span><strong>'+esc(e.name||e.title||'Club Event')+'</strong><span class="booking-event-status'+(open?' is-open':'')+'">'+status+'</span><span class="booking-event-when">'+esc(when)+'</span>'+(venue?'<span class="booking-event-venue">'+esc(venue)+'</span>':'')+'</span><span class="booking-event-arrow" aria-hidden="true">›</span></button>';
-        }).join('')||(results.every(function(r){return r.status==='rejected';})?'<button class="booking-events-retry" type="button" data-retry-home-events>Events unavailable — try again ↻</button>':'');
+        }).join('')||(unavailable?'<button class="booking-events-retry" type="button" data-retry-home-events>Events unavailable — try again ↻</button>':'');
       }
       $('#home-events').innerHTML=rows.length?rows.slice(0,2).map(function(item){
         var e=item.event,date=item.date?new Date(item.date+'T00:00:00'):null;
@@ -2169,14 +2225,20 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   function renderEventSpotlight(e,type){
     var host=$(type==='tournament'?'#event-spotlight':'#openplay-spotlight');if(!e){host.innerHTML='';return;}
     var tournament=type==='tournament',open=tournament?e.registration_open:e.status==='published'&&!e.full&&!e.registration_closed_reason&&!eventEnded(e);
-    host.innerHTML=eventArtwork(e,type)+(tournament?'':openPlayCapacity(e))+'<h2>'+esc(e.name||e.title)+'</h2><p class="event-detail-meta">'+esc(tournament?tnWhen(e):whenText(e.event_date,e.start_time,e.end_time))+'</p><p class="muted">'+esc(e.venue||e.location||BRAND.facility_name||'')+'</p><p>'+esc(e.description||'')+'</p>'+(tournament||!e.court_name?'':'<p>'+esc(e.court_name)+'</p>')+(tournament||!e.house_rules?'':'<details><summary>House rules</summary><p class="op-rules">'+esc(e.house_rules)+'</p></details>')+'<div class="event-fee"><span>'+(tournament?'Registration fee from':'Entry fee')+'</span><strong>'+money(tournament?e.registration_fee:e.entrance_fee)+'</strong></div><div class="event-card-actions">'+(open?'<button class="btn btn-primary" '+(tournament?'data-tn-register="'+e.id+'" data-tn-name="'+esc(e.name)+'"':'data-op-join="'+e.id+'"')+'>Register Now →</button>':'<span class="muted">Registration is currently closed.</span>')+(tournament?'<button class="btn btn-outline" data-tn="'+e.id+'">View Full Details</button>':'')+'</div><div class="membership-note">Play. Compete. Belong.<span>Same passion. Bigger community.</span></div>';
+    host.innerHTML=eventArtwork(e,type)+(tournament?'':openPlayCapacity(e))+'<h2>'+esc(e.name||e.title)+'</h2><p class="event-detail-meta">'+esc(tournament?tnWhen(e):whenText(e.event_date,e.start_time,e.end_time))+'</p><p class="muted">'+esc(e.venue||e.venue_name||e.location||BRAND.facility_name||'')+'</p><p>'+esc(e.description||'')+'</p>'+(tournament||!e.court_name?'':'<p>'+esc(e.court_name)+'</p>')+(tournament||!e.house_rules?'':'<details><summary>House rules</summary><p class="op-rules">'+esc(e.house_rules)+'</p></details>')+'<div class="event-fee"><span>'+(tournament?'Registration fee from':'Entry fee')+'</span><strong>'+money(tournament?e.registration_fee:e.entrance_fee)+'</strong></div><div class="event-card-actions">'+(open?'<button class="btn btn-primary" '+(tournament?'data-tn-register="'+e.id+'" data-tn-name="'+esc(e.name)+'"':'data-op-join="'+e.id+'"')+'>Register Now →</button>':'<span class="muted">Registration is currently closed.</span>')+(tournament?'<button class="btn btn-outline" data-tn="'+e.id+'">View Full Details</button>':'')+'</div>'+(tournament?'<div class="membership-note">Play. Compete. Belong.<span>Same passion. Bigger community.</span></div>':'');
   }
   function renderPublicEvents(type){
     if(type==='tournament'&&$('#tab-tournaments').classList.contains('tp-page'))return;
     var isTournament=type==='tournament',rows=isTournament?PUBLIC_EVENTS:PUBLIC_OPENPLAY,id=isTournament?selectedEventId:selectedOpenPlayId;
-    var selected=rows.filter(function(e){return Number(e.id)===Number(id);})[0]||rows[0];
-    if(selected){if(isTournament)selectedEventId=Number(selected.id);else selectedOpenPlayId=Number(selected.id);}
+    var selected=rows.find(function(e){return Number(e.id)===Number(id);});
     var track=$(isTournament?'#tn-events':'#op-events');
+    if(!isTournament&&!selected&&Number(id)>0&&new URLSearchParams(location.search).get('openplay')===String(id)){
+      track.innerHTML='<div class="empty"><strong>This event is unavailable</strong><span>Open Play registration becomes available when the event is published.</span></div>';
+      renderEventSpotlight(null,type);
+      return;
+    }
+    selected=selected||rows[0];
+    if(selected){if(isTournament)selectedEventId=Number(selected.id);else selectedOpenPlayId=Number(selected.id);}
     track.innerHTML=rows.length?rows.map(function(e){return eventListCard(e,type,e===selected);}).join(''):'<div class="empty"><strong>'+(isTournament?'No tournaments yet':'No Open Play sessions yet')+'</strong>Published events will appear here.</div>';
     renderEventSpotlight(selected,type);
     if(!isTournament&&window.PikolEventPeek){
@@ -2453,7 +2515,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   window.addEventListener('appinstalled',function(){setMarked(true);deferredPrompt=null;sync();});
   window.addEventListener('pageshow',sync);document.addEventListener('visibilitychange',function(){if(!document.hidden)sync();});
   if(btn)btn.addEventListener('click',async function(){if(!deferredPrompt)return;btn.disabled=true;try{await deferredPrompt.prompt();var c=await deferredPrompt.userChoice;if(c&&c.outcome==='accepted')setMarked(true);}catch(_){}deferredPrompt=null;btn.disabled=false;sync();});
-  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=129-venue-highlight',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
+  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=134-booking-event-banner',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
   sync();
 })();
 </script>

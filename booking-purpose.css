@@ -361,6 +361,17 @@
 
 .purpose-schedule li span { color: var(--purpose-muted, var(--text-secondary)); }
 
+.purpose-venue-itinerary { display: grid; gap: 8px; margin-block: 8px; }
+.purpose-venue-itinerary section {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--purpose-line, var(--border));
+  border-radius: 9px;
+  background: var(--purpose-surface, var(--surface-2));
+}
+.purpose-venue-itinerary h4 { margin: 0 0 4px; font-size: .8rem; overflow-wrap: anywhere; }
+.purpose-venue-itinerary li small { color: var(--purpose-muted, var(--text-secondary)); }
+
 .purpose-checkout .purpose-invoice .summary-row {
   display: flex;
   align-items: baseline;

@@ -65,6 +65,26 @@
       c.humanTime(slot.start_time) + ' – ' + c.humanTime(slot.end_time) + '</span></li>').join('');
   }
 
+  function itineraryHtml(slots, c, {showDates = false, showAmounts = false, statusLabel} = {}) {
+    const venues = new Map();
+    for (const slot of slots) {
+      const name = slot.venue_name || 'Court venue';
+      const key = slot.venue_id ?? name;
+      if (!venues.has(key)) venues.set(key, {name, slots: []});
+      venues.get(key).slots.push(slot);
+    }
+    if (!venues.size) return '';
+    return '<div class="purpose-venue-itinerary">' + [...venues.values()].map(({name, slots}) =>
+      '<section aria-label="' + c.esc(name) + '"><h4>' + c.esc(name) + '</h4><ul class="purpose-schedule">' + slots.map(slot => {
+        const date = slot.booking_date || slot.date;
+        return '<li><strong>' + c.esc(slot.court_name) + '</strong><span>' +
+          (showDates && date ? c.esc(c.humanDate(date)) + ' · ' : '') +
+          c.esc(c.humanTime(slot.start_time) + ' – ' + c.humanTime(slot.end_time)) + '</span>' +
+          (showAmounts && slot.amount != null ? '<strong>' + c.esc(c.money(slot.amount)) + '</strong>' : '') +
+          (statusLabel && slot.status ? '<small>' + c.esc(statusLabel(slot.status)) + '</small>' : '') + '</li>';
+      }).join('') + '</ul></section>').join('') + '</div>';
+  }
+
   function field(name, label, html) {
     return '<div class="field"><label class="label" for="pikol-purpose-' + name + '">' + label + '</label>' +
       html.replace('FIELD', 'id="pikol-purpose-' + name + '" name="' + name + '"') + '</div>';
@@ -74,7 +94,7 @@
     return '<div class="purpose-checkout">' +
       '<form class="purpose-entry" aria-label="Booking purpose" novalidate><fieldset class="purpose-choices"><legend>What are you booking for?</legend><div class="purpose-choice-list">' +
       purposes.map(([value, title, detail]) => '<label class="purpose-choice" data-purpose-choice="' + value + '"><input type="radio" name="booking_purpose" value="' + value + '"><span><strong>' + title + '</strong><small>' + detail + '</small></span></label>').join('') +
-      '</div></fieldset><div class="purpose-fields purpose-playing" data-purpose-panel="just_playing" hidden>' +
+      '</div></fieldset><p class="purpose-multi-note field-hint" hidden>Multiple venues can be booked together for regular court rentals.</p><div class="purpose-fields purpose-playing" data-purpose-panel="just_playing" hidden>' +
       '<div class="field"><label class="label" for="pikol-purpose-players">Number of Players</label><div class="player-stepper">' +
       '<button type="button" data-purpose-player-step="-1" aria-label="Fewer players">−</button>' +
       '<select class="select" id="pikol-purpose-players" aria-describedby="pikol-purpose-player-limit"></select>' +
@@ -99,7 +119,7 @@
       '</div></div></details></form>' +
       '<div class="purpose-review"><section class="purpose-preview" aria-labelledby="pikol-purpose-preview-title" hidden><h3 id="pikol-purpose-preview-title">Public listing preview</h3><div class="purpose-preview-content"></div></section>' +
       '<section class="purpose-invoice" aria-labelledby="pikol-purpose-invoice-title"><h3 id="pikol-purpose-invoice-title">Booking summary</h3>' +
-      '<p class="purpose-schedule-context"></p><ul class="purpose-schedule"></ul><dl class="summary-list purpose-quote-lines"></dl><p class="purpose-quote-status" aria-live="polite" hidden></p><div class="purpose-credit"></div>' +
+      '<p class="purpose-schedule-context"></p><ul class="purpose-schedule"></ul><div data-purpose-itinerary hidden></div><dl class="summary-list purpose-quote-lines"></dl><p class="purpose-quote-status" aria-live="polite" hidden></p><div class="purpose-credit"></div>' +
       '<p class="purpose-policy">Player cancellations and no-shows are non-refundable. PIKOL Credit already used is not restored.</p></section></div></div>';
   }
 
@@ -113,6 +133,8 @@
     const incentive = root.querySelector('.purpose-incentive');
     const schedule = root.querySelector('.purpose-schedule');
     const scheduleContext = root.querySelector('.purpose-schedule-context');
+    const itinerary = root.querySelector('[data-purpose-itinerary]');
+    const multiNote = root.querySelector('.purpose-multi-note');
     const quoteLines = root.querySelector('.purpose-quote-lines');
     const quoteStatus = root.querySelector('.purpose-quote-status');
     const credit = root.querySelector('.purpose-credit');
@@ -219,11 +241,13 @@
     function setContext(next) {
       setPlayerLimit(next.maximumPlayers);
       const config = next.venue?.booking_configuration || {};
-      const nextKey = JSON.stringify([next.venue?.id, next.venue?.name, next.date, config, next.selections.map(slot => [slot.court_id, slot.court_name, slot.start_time, slot.end_time])]);
+      const nextKey = JSON.stringify([next.venue?.id, next.venue?.name, next.date, config, next.multiVenue,
+        next.selections.map(slot => [slot.venue_id, slot.venue_name, slot.court_id, slot.court_name, slot.start_time, slot.end_time])]);
       if (nextKey === contextKey) return;
       context = next;
       contextKey = nextKey;
-      const showByPurpose = { just_playing: true, hosted_open_play: !!config.customer_hosted_open_play, private_event: !!config.private_event_booking };
+      const showByPurpose = { just_playing: true, hosted_open_play: !next.multiVenue && !!config.customer_hosted_open_play,
+        private_event: !next.multiVenue && !!config.private_event_booking };
       radios.forEach(input => {
         input.disabled = !showByPurpose[input.value];
         input.closest('label').hidden = input.disabled;
@@ -231,8 +255,12 @@
       if (!showByPurpose[selection()]) radios[0].checked = true;
       incentive.hidden = !config.host_incentives || !config.host_incentive_description;
       incentive.querySelector('p').textContent = config.host_incentive_description || '';
-      scheduleContext.textContent = next.venue?.name ? next.venue.name + ' · ' + humanDate(next.date) : '';
-      schedule.innerHTML = scheduleHtml(next.selections, options);
+      multiNote.hidden = !next.multiVenue;
+      itinerary.hidden = !next.multiVenue;
+      schedule.hidden = !!next.multiVenue;
+      scheduleContext.textContent = next.multiVenue ? humanDate(next.date) : next.venue?.name ? next.venue.name + ' · ' + humanDate(next.date) : '';
+      itinerary.innerHTML = next.multiVenue ? itineraryHtml(next.selections, options) : '';
+      schedule.innerHTML = next.multiVenue ? '' : scheduleHtml(next.selections, options);
       paintFields();
       preview();
     }
@@ -262,7 +290,10 @@
       }
       const discountRows = [...discounts].filter(([, cents]) => cents > 0).map(([title, cents]) =>
         row(title, '−' + invoiceMoney.format(cents / 100), 'purpose-applied-discount')).join('');
-      const nextInvoice = row('Court rental subtotal', q ? invoiceMoney.format(q.court_rental_base_amount ?? q.base_amount) : '—') +
+      const rentals = q?.multi_venue && q.venue_totals?.length ? q.venue_totals.map(venue =>
+        row(venue.venue_name + ' rental subtotal', invoiceMoney.format(venue.base_amount))).join('') :
+        row('Court rental subtotal', q ? invoiceMoney.format(q.court_rental_base_amount ?? q.base_amount) : '—');
+      const nextInvoice = rentals +
         (fee > 0 ? row('Private event fee', invoiceMoney.format(fee)) + (q.private_event_fee_description ? '<div class="purpose-fee-description"><dt class="sr-only">Fee description</dt><dd>' + esc(q.private_event_fee_description) + '</dd></div>' : '') : '') +
         discountRows + row('Total', q ? '<strong>' + invoiceMoney.format(q.amount) + '</strong>' : '—', 'purpose-total');
       if (nextInvoice !== invoiceHtml) { quoteLines.innerHTML = nextInvoice; invoiceHtml = nextInvoice; }
@@ -353,5 +384,5 @@
     dialog.host.classList.add('purpose-modal-host');
   }
 
-  global.PikolBookingPurpose = { checkoutHtml, mount, safeEventRegistrationURL, ranges, label, ownedDetails, reconcile };
+  global.PikolBookingPurpose = { checkoutHtml, mount, safeEventRegistrationURL, ranges, itineraryHtml, label, ownedDetails, reconcile };
 })(window);

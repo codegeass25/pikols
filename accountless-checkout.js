@@ -97,7 +97,7 @@
         return;
       }
       const dialog = modal({
-        title: 'Your email',
+        title: 'Your email', protectCheckout: true,
         initialFocus: '#checkout-email',
         confirmText: 'Continue',
         body: '<form class="checkout-fields"><div class="field"><label class="label" for="checkout-email">Email address</label>' +
@@ -125,7 +125,7 @@
 
     function recognized(checkout, proceed) {
       const dialog = modal({
-        title: 'Existing member found',
+        title: 'Existing member found', protectCheckout: true,
         confirmText: 'Continue to checkout',
         body: '<p>We found a PIKOL member record for this email' +
           (checkout.display_name ? ' (' + esc(checkout.display_name) + ')' : '') +
@@ -150,7 +150,7 @@
     function enroll(checkout, proceed) {
       const uploads = {};
       const dialog = modal({
-        title: 'First-time player details',
+        title: 'First-time player details', protectCheckout: true,
         initialFocus: '#checkout-name',
         confirmText: 'Continue to checkout',
         body: '<div class="checkout-fields">' +
@@ -213,7 +213,9 @@
           booking_purpose: 'hosted_open_play', hosted_open_play: hosted,
           segments: (hosted.schedule || []).map(slot => ({ ...slot, court_id: slot.court_id || slot.court_name, booking_date: slot.date, status: tracking.status }))
         };
-        const scheduleDetails = booking?.segments.length ? '<ul class="purpose-schedule">' +
+        const scheduleDetails = tracking.segments?.length
+          ? global.PikolBookingPurpose.itineraryHtml(tracking.segments, {esc,humanDate,humanTime}, {showDates:true,statusLabel})
+          : booking?.segments.length ? '<ul class="purpose-schedule">' +
           booking.segments.map(slot => '<li>' + esc(slot.court_name) + ' · ' + esc(humanDate(slot.booking_date)) +
             ' · ' + esc(humanTime(slot.start_time)) + ' – ' + esc(humanTime(slot.end_time)) + '</li>').join('') + '</ul>' : '';
         const hostedDetails = booking ? global.PikolBookingPurpose.ownedDetails(booking, { esc, money }) : '';
@@ -260,7 +262,7 @@
         privateGrant = redeemed;
         if (redeemed.purpose === 'court') onCourtBenefits(redeemed);
         modal({
-          title: 'Private checkout ready', cancelText: 'Continue',
+          title: 'Private checkout ready', protectCheckout: true, cancelText: 'Continue',
           body: '<p>Select the same booking, event or membership plan to apply eligible benefits. Keep this browser tab open while you check out.</p>'
         });
       } catch (error) { toast(error.message, 'error'); }
@@ -287,14 +289,17 @@
     function confirmation(transaction, title) {
       const reference = transaction?.tracking_reference || transaction?.reference || transaction?.booking?.reference ||
         transaction?.registration?.reference || transaction?.registration?.registration_code || transaction?.membership?.reference;
+      const itinerary = transaction?.multi_venue && transaction.segments?.length
+        ? global.PikolBookingPurpose.itineraryHtml(transaction.segments, {esc,humanDate,humanTime}, {showDates:true}) : '';
       modal({
         title, cancelText: 'Done',
         body: (reference ? '<dl class="checkout-tracking"><div><dt>Reference</dt><dd>' + esc(reference) + '</dd></div></dl>' : '') +
-          '<p>Check your email for updates and your private tracking link.</p>'
+          itinerary + '<p>Check your email for updates and your private tracking link.</p>'
       });
     }
 
-    return { start: checkEmail, promptTracking, loadTrackingFragment, confirmation, creditHtml };
+    return { start: checkEmail, promptTracking, loadTrackingFragment, confirmation, creditHtml,
+      hasPrivateGrant: () => !!privateGrant && Date.parse(privateGrant.expires_at) > Date.now() };
   }
 
   global.PikolAccountlessCheckout = { install };

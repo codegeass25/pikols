@@ -773,6 +773,69 @@ body.player-app.sheet-open { overflow: hidden; }
 .player-app .event-artwork > .promo-image { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 .player-app .event-artwork-title { position: absolute; inset: auto 12px 17px; font-size: 1.4rem; font-style: italic; font-weight: 900; color: #fff; line-height: 1.1; letter-spacing: -.04em; text-transform: uppercase; text-shadow: 0 2px 12px #001c15; z-index: 1; overflow-wrap: anywhere; }
 .player-app .event-artwork:has(.event-artwork-title)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #00251ded, #00332100 85%); }
+.player-app .open-play-banner,
+.player-app .booking-event-thumb.open-play-banner-thumb {
+  border-radius: 7px;
+  background: linear-gradient(90deg, #07182f 0%, #07182fef 24%, #07182fac 55%, #07182f24 100%),
+    #07182f url('assets/booking/openplay-night-court.webp') center 36% / cover no-repeat;
+}
+.player-app .open-play-banner {
+  display: grid;
+  align-content: center;
+  align-self: start;
+  container-type: inline-size;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  min-width: 0;
+}
+.player-app .open-play-banner-copy {
+  display: grid;
+  gap: clamp(4px, 3cqi, 15px);
+  padding: clamp(8px, 5cqi, 24px);
+  max-width: 76%;
+}
+.player-app .open-play-banner-brand {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 2cqi, 9px);
+  color: #fff;
+  font-size: clamp(.53rem, 2.65cqi, .78rem);
+  font-weight: 850;
+  line-height: 1.15;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+}
+.player-app .open-play-banner-brand .open-play-banner-logo {
+  flex: none;
+  position: static;
+  width: clamp(22px, 10cqi, 44px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.player-app .open-play-banner-title {
+  color: #d6ff41;
+  font-size: clamp(.88rem, 7.4cqi, 2.5rem);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -.035em;
+  line-height: 1.03;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+.player-app .booking-event-thumb.open-play-banner-thumb {
+  display: grid;
+  place-items: center;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+.player-app .booking-event-thumb.open-play-banner-thumb .open-play-banner-logo {
+  width: min(32px, 52%);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.player-app .open-play-banner-logo[hidden] { display: none !important; }
 .player-app .home-event-card { position: relative; }
 .player-app .home-event-card .event-artwork { min-height: 154px; }
 .player-app .home-event-card .event-artwork-title { font-size: 1.04rem; inset-inline: 9px; }
@@ -780,10 +843,75 @@ body.player-app.sheet-open { overflow: hidden; }
 .player-app .home-event-info .event-date-badge { position: absolute; top: 12px; left: 12px; z-index: 3; display: grid; text-align: center; line-height: 1; padding: 6px 9px; background: #25384b; color: #fff; font-size: 1.25rem; font-weight: 800; border-radius: 5px; }
 .player-app .event-date-badge b { color: var(--premium-lime); font-size: .6rem; line-height: 1.5; text-transform: uppercase; }
 .player-app .site-footer { width: 100vw; margin-left: calc(50% - 50vw); padding: 19px max(3.3vw, calc((100vw - 1352px) / 2)); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.player-app .footer-brand { display: flex; align-items: center; gap: 6px; color: var(--premium-lime); font-size: .65rem; }
-.player-app .footer-brand strong { color: #fff; max-width: 210px; }
+.player-app .footer-brand { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--premium-lime); }
+.player-app .footer-brand-logo { width: 36px; height: 36px; object-fit: contain; flex: none; }
+.player-app .footer-brand-label { font-size: .81rem; line-height: 1.3; }
+.player-app .footer-brand-label strong { color: #fff; }
+.player-app .footer-brand-label > span { white-space: nowrap; }
 .player-app .site-footer > span { font-size: .62rem; white-space: nowrap; }
 .player-app .pickleball-mark { display: inline-block; width: 29px; height: 29px; border-radius: 50%; background: radial-gradient(circle at 28% 22%, #25384b 0 2px, transparent 3px), radial-gradient(circle at 74% 37%, #25384b 0 3px, transparent 4px), radial-gradient(circle at 34% 76%, #25384b 0 3px, transparent 4px), radial-gradient(circle at 53% 49%, #25384b 0 2px, transparent 3px), var(--premium-lime); font-size: 0; flex-shrink: 0; }
+.player-app #view-app > .appbar .booking-brand-refresh {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  min-height: 44px;
+  padding: 0;
+  text-align: left;
+}
+.player-app #view-app > .appbar .brand-name {
+  display: block;
+  max-width: none;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  font-size: clamp(.9rem, 1.45vw, 1.12rem);
+}
+.player-app #view-app > .appbar .brand-tagline {
+  display: block;
+  max-width: none;
+  font-size: .61rem;
+}
+.player-app #view-app > .appbar .brand-logo { width: 40px; height: 40px; }
+.player-app .checkout-brand-refresh {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: auto;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.player-app .checkout-brand-refresh img { display: block; width: 26px; height: 26px; object-fit: contain; }
+
+@media (max-width: 1024px), (max-width: 1200px) and (orientation: portrait) {
+  .player-app #view-app > .appbar .booking-brand-refresh { flex: 1 1 auto; }
+  .player-app #view-app > .appbar .appbar-inner { gap: 10px; }
+  .player-app #view-app > .appbar #main-tabs.site-nav,
+  .player-app #view-app > .appbar .site-actions { display: none; }
+  .player-app #view-app > .appbar .brand-name { font-size: clamp(.88rem, 3.6vw, 1.1rem); }
+}
+@media (min-width: 1025px) and (max-width: 1200px) and (orientation: portrait) {
+  .player-app #view-app .bottom-nav {
+    display: block;
+    left: 50%;
+    right: auto;
+    bottom: 12px;
+    width: min(680px, calc(100% - 32px));
+    transform: translateX(-50%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 7px 9px calc(7px + env(safe-area-inset-bottom));
+  }
+  .player-app #view-app .site-footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
 .player-app .booking-layout { margin-top: 20px; }
 .player-app .booking-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .player-app .booking-inputs .field { margin: 0; min-width: 0; }
@@ -810,6 +938,8 @@ body.player-app.sheet-open { overflow: hidden; }
 .player-app .btn-cancel { border-color: #ef5b5b; color: #d92222; }
 .player-app .book-again { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px; border: 1px solid var(--border); border-radius: 10px; }
 .player-app .event-list-card > .event-artwork { min-height: 195px; }
+.player-app #op-events > .event-list-card { grid-template-columns: 44% minmax(0, 1fr); }
+.player-app #op-events .open-play-banner { align-self: center; }
 .player-app .event-list-info { display: flex; flex-direction: column; align-items: start; gap: 6px; min-width: 0; }
 .player-app .event-list-info h3 { font-size: 1rem; line-height: 1.22; }
 .player-app .event-list-info p { margin: 0; font-size: .7rem; color: var(--text-secondary); }
@@ -817,6 +947,7 @@ body.player-app.sheet-open { overflow: hidden; }
 .player-app .event-card-actions { width: 100%; display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 7px; }
 .player-app .event-card-actions .btn { flex: 1; font-size: .7rem; padding-inline: 8px; }
 .player-app .event-spotlight > .event-artwork { aspect-ratio: 2.35; margin-bottom: 14px; }
+.player-app #openplay-spotlight > .open-play-banner { aspect-ratio: 2.35; margin-bottom: 14px; }
 .player-app .event-spotlight h2 { font-size: 1.4rem; }
 .player-app .event-spotlight p { font-size: .77rem; line-height: 1.6; margin: 9px 0; }
 .player-app #event-spotlight p.event-detail-meta { display: block; margin: 9px 0; }

@@ -95,7 +95,13 @@ body.player-app .pikol-v72-hero .booking-hero-image{position:absolute;inset:0;z-
 body.player-app .pikol-v72-hero::after{z-index:1;background:linear-gradient(90deg,rgba(22,33,45,.80),rgba(30,47,65,.4) 51%,rgba(22,33,45,.1) 100%),linear-gradient(0deg,rgba(22,33,45,.22),transparent 65%)}
 body.player-app .pikol-v72-hero .booking-hero-content{position:relative;z-index:2}
 body.player-app .pikol-v72-hero .hero-signature,body.player-app .pikol-v72-hero .hero-caption{z-index:2}
-@media(max-width:600px){body.player-app .pikol-v72-hero{height:320px;min-height:0;padding:0}body.player-app .pikol-v72-hero .booking-hero-content{padding:18px}body.player-app .pikol-v72-hero .hero-features{display:none}}
+@media (max-width: 600px) {
+  body.player-app .pikol-v72-hero { height: 238px; margin-bottom: 11px; }
+  body.player-app .pikol-v72-hero .booking-hero-content { padding: 15px 19px 23px; }
+  body.player-app .pikol-v72-hero h1 { font-size: clamp(1.92rem, 7.7vw, 2.55rem); }
+  body.player-app .pikol-v72-hero p { margin-block: 7px 12px; }
+  body.player-app .pikol-v72-hero .hero-features { display: none; }
+}
 
 /* PIKOL V76 — compact, accessible checkout & event promos. 2026-10-09.
    Scoped to the booking page: preserve all admin/tournament/scorer layouts. */
@@ -114,45 +120,83 @@ body.player-app .pikol-v72-promo-sidebar{
   min-width:0;width:100%;max-width:100%;align-self:start;
 }
 body.player-app .pikol-v72-promo-sidebar > *{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
-body.player-app .pikol-v72-promo-sidebar .booking-events-card{
-  background:var(--surface,#fff);
-  color:var(--text-primary,#132431);
-  border:1px solid var(--border,#dde7e5);
-  border-radius:17px;
-  box-shadow:0 8px 26px rgba(10,45,37,.065);
+
+.player-app .booking-events-card {
+  --booking-event-accent: #08634b;
+  --booking-event-accent-surface: #e8f6ea;
+  display: grid;
+  gap: 11px;
+  margin-bottom: 19px;
+  padding: 13px 15px 15px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text-primary);
 }
-body.player-app .booking-side-icon{
-  display:inline-grid;place-items:center;flex:none;width:31px;height:31px;
-  font-size:1.03rem;line-height:1;border-radius:10px;
-  background:var(--brand-primary-soft,#e8f6ea);
-  color:var(--brand-primary,#08634b);
+[data-theme="dark"] .player-app .booking-events-card {
+  --booking-event-accent: #caff59;
+  --booking-event-accent-surface: color-mix(in srgb, var(--premium-lime) 13%, var(--surface));
 }
-body.player-app .pikol-v72-promo-sidebar .booking-events-card{padding:16px;display:grid;gap:12px}
-body.player-app .pikol-v72-promo-sidebar .booking-events-card[hidden]{display:none!important}
-body.player-app .booking-side-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-body.player-app .booking-side-heading h2{margin:0;display:flex;align-items:center;gap:8px;min-width:0;font-size:1rem;line-height:1.3}
-body.player-app .booking-events-view-all,
-body.player-app .booking-events-retry{font:inherit;font-size:.72rem;font-weight:750;color:var(--brand-primary,#087054);padding:5px;border:0;background:transparent;cursor:pointer;flex-shrink:0}
-body.player-app .booking-promo-events{display:grid;gap:7px;min-width:0}
-body.player-app .booking-event-item{
-  display:grid;grid-template-columns:66px minmax(0,1fr) 12px;
-  align-items:center;gap:10px;width:100%;padding:9px 2px;text-align:left;
-  border:0;border-top:1px solid var(--border,#e4e9ef);background:transparent;
-  color:inherit;font:inherit;cursor:pointer;min-width:0;
+.player-app .booking-events-card[hidden] { display: none; }
+.player-app .booking-side-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0;
 }
-body.player-app .booking-event-item:first-child{border-top:0;padding-top:0}
-body.player-app .booking-event-item:hover .booking-event-copy strong,
-body.player-app .booking-event-item:focus-visible .booking-event-copy strong{color:var(--brand-primary,#087054)}
-body.player-app .booking-event-item:focus-visible{outline:2px solid var(--brand-primary,#087054);outline-offset:2px;border-radius:8px}
-body.player-app .booking-event-thumb{display:block;width:66px;height:73px;border-radius:10px;background:var(--surface-2,#edf4f0);overflow:hidden}
-body.player-app .booking-event-thumb img{display:block;width:100%;height:100%;object-fit:cover}
-body.player-app .booking-event-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
-body.player-app .booking-event-type{color:var(--text-secondary);font-size:.59rem;font-weight:850;letter-spacing:.055em}
-body.player-app .booking-event-copy strong{font-size:.8rem;line-height:1.26;font-weight:800;overflow-wrap:anywhere}
-body.player-app .booking-event-status{font-size:.66rem;font-weight:750;color:var(--text-secondary)}
-body.player-app .booking-event-status.is-open{color:var(--brand-primary,#04704e)}
-body.player-app .booking-event-when,body.player-app .booking-event-venue{font-size:.64rem;line-height:1.35;color:var(--text-secondary);overflow-wrap:anywhere}
-body.player-app .booking-event-arrow{font-size:1.2rem;color:var(--text-secondary)}
+.player-app .booking-side-heading h2 {
+  display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: 1.2rem; line-height: 1.3;
+}
+.player-app .booking-side-icon {
+  display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px;
+  background: var(--booking-event-accent-surface); color: var(--booking-event-accent); font-size: 1.03rem; line-height: 1;
+}
+.player-app .booking-events-view-all,
+.player-app .booking-events-retry {
+  min-height: 40px; padding-inline: 12px; border: 1px solid var(--border); border-radius: 9px;
+  background: var(--surface); color: var(--text-primary); font: inherit; font-size: .8rem; font-weight: 750; cursor: pointer;
+}
+.player-app .booking-events-view-all { flex: none; white-space: nowrap; }
+.player-app .booking-promo-events {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; min-width: 0;
+}
+.player-app .booking-promo-events > :only-child { grid-column: 1 / -1; }
+.player-app .booking-event-item {
+  display: grid; grid-template-columns: 74px minmax(0, 1fr) 14px;
+  align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 8px; text-align: left;
+  border: 1px solid var(--border); border-radius: 11px; background: var(--surface-2); color: inherit; font: inherit; cursor: pointer;
+}
+.player-app .booking-event-item:is(:hover, :focus-visible) .booking-event-copy strong {
+  color: var(--booking-event-accent);
+}
+.player-app .booking-events-card button:focus-visible {
+  outline: 2px solid var(--booking-event-accent); outline-offset: 2px;
+}
+.player-app .booking-event-thumb {
+  display: block; width: 74px; height: 70px; overflow: hidden; border-radius: 8px; background: var(--surface);
+}
+.player-app .booking-event-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.player-app .booking-event-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.player-app .booking-event-copy strong { font-size: .98rem; line-height: 1.26; font-weight: 800; overflow-wrap: anywhere; }
+.player-app .booking-event-type,
+.player-app .booking-event-status,
+.player-app .booking-event-when,
+.player-app .booking-event-venue { color: var(--text-secondary); font-size: .72rem; line-height: 1.35; overflow-wrap: anywhere; }
+.player-app .booking-event-type { font-weight: 850; letter-spacing: .055em; }
+.player-app .booking-event-status { font-weight: 750; }
+.player-app .booking-event-status.is-open { color: var(--booking-event-accent); }
+.player-app .booking-event-arrow { color: var(--text-secondary); font-size: 1.2rem; }
+.player-app .booking-events-card:not([hidden]) + .pikol-v72-layout .booking-layout { margin-top: 0; }
+
+@media (max-width: 600px) {
+  .player-app .booking-events-card { gap: 6px; margin-bottom: 13px; padding: 9px 10px 10px; }
+  .player-app .booking-side-heading h2 { font-size: 1.05rem; }
+  .player-app .booking-events-view-all { padding-inline: 8px; font-size: .72rem; }
+  .player-app .booking-promo-events { grid-template-columns: minmax(0, 1fr); }
+  .player-app .booking-event-item:not(:first-child) { display: none; }
+  .player-app .booking-event-item { grid-template-columns: 58px minmax(0, 1fr) 12px; gap: 9px; padding: 7px; }
+  .player-app .booking-event-thumb { width: 58px; height: 67px; }
+  .player-app .booking-event-when,
+  .player-app .booking-event-venue { font-size: .68rem; }
+}
+
 body.player-app .pikol-v72-promo-sidebar .membership-promo{
   min-height:208px;flex:none;width:100%;max-width:100%;margin:0;
   border:1px solid var(--border,#e4e9ef);border-radius:17px;
@@ -160,7 +204,7 @@ body.player-app .pikol-v72-promo-sidebar .membership-promo{
 }
 body.player-app .pikol-v72-promo-sidebar .membership-promo .promo-content h2{font-size:clamp(1.5rem,2vw,1.85rem);line-height:1.15}
 body.player-app .pikol-v72-promo-sidebar .membership-promo .btn{min-height:38px;max-width:100%;white-space:normal}
-/* Tablet: put three complete cards AFTER court schedule; do not overlay availability cells. */
+/* Give membership promotions their own row beneath the court schedule on tablets. */
 @media(max-width:1099px){
   body.player-app .pikol-v72-layout{grid-template-columns:minmax(0,1fr);gap:14px}
   body.player-app .pikol-v72-promo-sidebar{width:min(100%,700px);margin-inline:auto;gap:13px}
@@ -170,7 +214,6 @@ body.player-app .pikol-v72-promo-sidebar .membership-promo .btn{min-height:38px;
 @media(max-width:650px){
   body.player-app .pikol-v72-layout{margin:0;gap:14px}
   body.player-app .pikol-v72-promo-sidebar{display:flex;flex-direction:column;gap:12px;width:100%;max-width:100%;padding:0 clamp(12px,3.5vw,19px) 22px;box-sizing:border-box}
-  body.player-app .pikol-v72-promo-sidebar .booking-events-card{padding:15px;border-radius:14px}
   body.player-app .pikol-v72-promo-sidebar .membership-promo{padding:20px 18px;border-radius:14px;min-height:205px}
   body.player-app .pikol-v72-promo-sidebar .membership-promo .promo-content h2{font-size:1.55rem}
 }
@@ -260,6 +303,9 @@ body.admin-app #venue-pricing-editor .vg-pricing-table{min-width:0}
 .vg-venue:hover { border-color: var(--border-strong); }
 .vg-venue.is-selected { border-color: var(--premium-lime); box-shadow: inset 0 0 0 1px var(--premium-lime); }
 [data-theme="light"] .vg-venue.is-selected { border-color: #5e760e; box-shadow: inset 0 0 0 1px #5e760e; }
+.vg-venue.is-selected.has-booking-selection { border-color: var(--vg-card-booked-outline, #a87500); box-shadow: inset 0 0 0 1px var(--vg-card-booked-outline, #a87500), 0 0 6px var(--vg-card-booked-glow, #e7be436e); }
+[data-theme="dark"] .vg-venue.has-booking-selection { --vg-card-booked-outline: #f5f64a; --vg-card-booked-glow: #f5f64a9c; }
+.vg-venue.has-booking-selection .vg-venue-badge { background: #f5f64a; }
 .vg-venue-select { width: 100%; border: 0; background: transparent; color: var(--text-primary); padding: 0; text-align: left; font: inherit; cursor: pointer; }
 .vg-venue-select:focus-visible { outline-offset: -4px; }
 .vg-venue-photo { display: block; position: relative; aspect-ratio: 16 / 7.7; overflow: hidden; background: var(--surface-3); }

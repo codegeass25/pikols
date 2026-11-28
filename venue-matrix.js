@@ -20,31 +20,25 @@
     const selectionAnnouncement=host.querySelector('.vg-selection-live');
     function token(s){return s.court_id+':'+s.start_time+':'+s.end_time;}
     function selections(){return [...selection.values()].sort((a,b)=>a.start_time.localeCompare(b.start_time)||a.court_id-b.court_id);}
+    function selectedVenues(){return new Set([...selection.values()].map(slot=>slot.venue_id));}
+    function highlightedVenues(){return selection.size?selectedVenues():new Set([venueId]);}
+    function bookingVenue(){return venues.find(v=>v.id===(selection.values().next().value?.venue_id??venueId));}
     function clear(){selection.clear();quote=null;key=null;quoteSerial++;render();}
     function changeDate(next){if(next===date)return true;if(selection.size&&!confirm('Changing date clears your selected court times. Continue?'))return false;date=next;clear();return true;}
     function selectVenue(id,target=true){
       if(venues.find(v=>v.id===id)?.status!=='active')return false;
       if(id!==venueId){
-        if(selection.size&&!confirm('Changing venue clears your selected court times. Continue?'))return false;
-        selection.clear();quote=null;key=null;quoteSerial++;clearTimeout(quoteTimer);
         venueId=id;
         renderVenues();
         highlightVenue();
-        for(const button of matrix.querySelectorAll('[data-cell][aria-pressed="true"]')){
-          const slot=slotButtons.get(button.dataset.cell);
-          if(slot)syncAvailableButton(button,slot,false);
-        }
-        renderSummary();
       }
       if(target)scrollToVenue(id);
       return true;
     }
-    function currentVenue(){return venues.find(v=>v.id===venueId);}
     // Public listing: never show inactive venues or inactive/retired courts.
     // Maintenance courts remain visible (but unbookable). Admin retains every record.
     function courtVisible(ct){return ct.status==='active'||ct.status==='maintenance';}
     function visibleCourts(venue){return (data?.courts||[]).filter(ct=>Number(ct.venue_id)===venue.id&&courtVisible(ct));}
-    function eligible(){const venue=currentVenue();return venue?visibleCourts(venue):[];}
     const mainVenues=['calocan','buhang','beach'];
     function venueOrder(name){
       const normalized=String(name||'').toLowerCase().replace(/[^a-z]/g,'');
@@ -57,10 +51,11 @@
     }
     function expected(report=false){
       const purpose=review?review.read(report):{booking_purpose:'just_playing'};
-      return purpose&&{...purpose,date,venue_id:venueId,selections:selections().map(s=>({court_id:s.court_id,start_time:s.start_time,end_time:s.end_time}))};
+      const scope=selectedVenues().size>1?{multi_venue:true}:{venue_id:bookingVenue()?.id};
+      return purpose&&{...purpose,date,...scope,selections:selections().map(s=>({court_id:s.court_id,start_time:s.start_time,end_time:s.end_time}))};
     }
     function stamp(payload){
-      const config=currentVenue()?.booking_configuration;
+      const config=bookingVenue()?.booking_configuration;
       const eventFee=payload?.booking_purpose==='private_event'&&[config?.private_event_fee_enabled,config?.private_event_fee_amount,config?.private_event_fee_description];
       return JSON.stringify([payload,selections().map(slot=>slot.price),eventFee]);
     }
@@ -97,19 +92,19 @@
       quote=null;quoteSerial++;queueQuote();
     }
     function renderSummary(){
-      const list=selections(),payload=expected(),q=currentQuote(payload);
+      const list=selections(),venueCount=selectedVenues().size;
+      if(review)review.setContext({venue:bookingVenue(),date,selections:list,multiVenue:venueCount>1,maximumPlayers:data?.maximum_players});
+      const payload=expected(),q=currentQuote(payload);
       button.disabled=busy||!list.length||matrix.inert;
       quickCheckout.hidden=!list.length;
-      const count=list.length+(list.length===1?' slot':' slots')+' selected';
+      const count=list.length+(list.length===1?' slot':' slots')+' selected'+(venueCount>1?' · '+venueCount+' venues':'');
       if(selectionAnnouncement.textContent!==count)selectionAnnouncement.textContent=count;
       if(selectedCount.textContent!==count)selectedCount.textContent=count;
       const estimate=compactMoney.format(q?.court_rental_amount??q?.amount??list.reduce((total,slot)=>total+Number(slot.price||0),0));
       if(estimatedTotal.textContent!==estimate)estimatedTotal.textContent=estimate;
       if(review){
-        review.setContext({venue:currentVenue(),date,selections:list,maximumPlayers:data?.maximum_players});
-        const reviewedPayload=expected(),reviewedQuote=currentQuote(reviewedPayload);
-        const status=!list.length?'Choose available court times to continue.':!reviewedPayload?'Complete the required details to see your total.':reviewedQuote?'':quoteError||'Calculating your total…';
-        review.paintInvoice(reviewedQuote,status);
+        const status=!list.length?'Choose available court times to continue.':!payload?'Complete the required details to see your total.':q?'':quoteError||'Calculating your total…';
+        review.paintInvoice(q,status);
       }
     }
 
@@ -157,11 +152,12 @@
     }
 
     function highlightVenue(){
+      const highlighted=highlightedVenues();
       for(const group of matrix.querySelectorAll('[data-vg-venue-group]')){
-        group.classList.toggle('is-selected',Number(group.dataset.vgVenueGroup)===venueId);
+        group.classList.toggle('is-selected',highlighted.has(Number(group.dataset.vgVenueGroup)));
       }
       for(const column of matrix.querySelectorAll('[data-vg-court-venue]')){
-        column.classList.toggle('vg-venue-court-active',Number(column.dataset.vgCourtVenue)===venueId);
+        column.classList.toggle('vg-venue-court-active',highlighted.has(Number(column.dataset.vgCourtVenue)));
       }
     }
 
@@ -186,6 +182,7 @@
     }
 
     function renderVenues() {
+      const highlighted=highlightedVenues();
       const items=venues.map(venue=>({key:String(venue.id),venue}));
       if(!items.length&&data)items.push({key:'empty'});
       if(!items.length)for(let i=0;i<3;i++)items.push({key:'skeleton-'+i});
@@ -195,7 +192,7 @@
           setContent(card,key==='empty'?'No current venues. Please contact the club.':'<div aria-hidden="true"></div><span class="sr-only">Loading venues</span>');
           return;
         }
-        const v=venue,selected=v.id===venueId,photo=v.card_image_url||v.image_url;
+        const v=venue,selected=highlighted.has(v.id),photo=v.card_image_url||v.image_url;
         const location=v.location_label||v.address||'View location';
         const courtCount=visibleCourts(v).length;
         const courtSummary=courtCount+' listed '+(courtCount===1?'court':'courts');
@@ -210,6 +207,7 @@
         card.dataset.card=v.id;
         setContent(card,'<button type="button" class="vg-venue-select" data-venue="'+v.id+'"><span class="vg-venue-photo"><img src="'+esc(global.PikolVenueUI.photoUrl(photo,'venue',c.assetUrl))+'" '+global.PikolVenueUI.fallbackAttr('venue')+' alt="'+esc(photo?v.name+' venue':v.name+' illustrative venue image')+'" width="640" height="360" loading="lazy" decoding="async">'+(!photo?'<span class="vg-image-disclaimer">Illustrative image</span>':'')+'<span class="vg-venue-badge"></span></span><span class="vg-venue-copy"><strong>'+esc(v.name)+'</strong><span>'+esc(v.description||courtSummary)+'</span></span></button><div class="vg-venue-meta">'+maps+pricing+compactRate+'</div>');
         card.className='vg-venue'+(selected?' is-selected':'');
+        card.classList.toggle('has-booking-selection',selected&&selection.size>0);
         card.querySelector('.vg-venue-select').setAttribute('aria-pressed',String(selected));
         const badge=card.querySelector('.vg-venue-badge');
         badge.classList.toggle('vg-badge-selected',selected);
@@ -333,14 +331,15 @@
       button.setAttribute('aria-pressed',String(selected));
       const label=selected?'Selected':'Available';
       const price=compactMoney.format(slot.price);
-      button.setAttribute('aria-label',slot.court_name+' '+humanTime(slot.start_time)+' to '+humanTime(slot.end_time)+', '+label+', '+price);
+      button.setAttribute('aria-label',[slot.venue_name,slot.court_name].filter(Boolean).join(' · ')+' '+humanTime(slot.start_time)+' to '+humanTime(slot.end_time)+', '+label+', '+price);
       if(button.children[0].textContent!==label)button.children[0].textContent=label;
       if(button.children[1].textContent!==price)button.children[1].textContent=price;
     }
 
     function renderSlot(node,cell) {
       const {court,slot,start,end,closed}=cell;
-      const item={court_id:court.id,venue_id:Number(court.venue_id),court_name:court.name,start_time:start,end_time:end,price:slot?.price,bookable:!!slot?.bookable};
+      const item={court_id:court.id,venue_id:Number(court.venue_id),venue_name:venues.find(v=>v.id===Number(court.venue_id))?.name,
+        court_name:court.name,start_time:start,end_time:end,price:slot?.price,bookable:!!slot?.bookable};
       const id=token(item);
       const allowed=item.bookable&&court.status==='active';
       const label=cellLabels[slot?.status]||(court.status==='maintenance'?'Maintenance':closed?'Closed':'Unavailable');
@@ -568,13 +567,16 @@
           if(target&&courtVisible(target)&&selectVenue(Number(target.venue_id),false))pendingTarget=Number(target.venue_id);
         }
         if(!venues.some(v=>v.id===venueId&&v.status==='active')){
-          const hadVenue=venueId!=null,hadSelection=selection.size>0;
           venueId=venues.find(v=>visibleCourts(v).length)?.id??venues[0]?.id??null;
-          selection.clear();quote=null;key=null;quoteSerial++;clearTimeout(quoteTimer);
-          if(hadVenue&&hadSelection)toast('The selected venue is no longer available. Your selected times were cleared.','warning');
         }
         let lost=0;
-        for(const [k,s] of selection){const ct=eligible().find(ct=>ct.id===s.court_id),cell=ct?.slots.find(sl=>sl.start===s.start_time&&sl.end===s.end_time&&sl.bookable);if(!cell){selection.delete(k);lost++;}else{s.price=cell.price;s.court_name=ct.name;}}
+        for(const [k,s] of selection){
+          const venue=venues.find(v=>v.id===s.venue_id);
+          const court=venue&&data.courts.find(ct=>ct.id===s.court_id&&Number(ct.venue_id)===venue.id&&ct.status==='active');
+          const cell=court?.slots.find(sl=>sl.start===s.start_time&&sl.end===s.end_time&&sl.bookable);
+          if(!cell){selection.delete(k);lost++;}
+          else{s.price=cell.price;s.court_name=court.name;s.venue_name=venue.name;}
+        }
         if(lost){quote=null;key=null;quoteSerial++;clearTimeout(quoteTimer);toast(lost+' selected time'+(lost===1?' is':'s are')+' no longer available. Your selection has been updated.','warning');}
         render();if(selection.size)queueQuote();
       }catch(e){if(ticket!==request)return;if(data&&!changingDate){toast(e.message,'warning');return;}
@@ -588,11 +590,11 @@
       const purpose=global.PikolBookingPurpose;
       let submitted=false;
       const dlg=c.modal({
-        title:'Review your booking',wide:true,locked:true,body:purpose.checkoutHtml(),initialFocus:'[name="booking_purpose"]:checked',
+        title:'Review your booking',protectCheckout:true,wide:true,locked:true,body:purpose.checkoutHtml(),initialFocus:'[name="booking_purpose"]:checked',
         confirmText:'Reserve all selected slots',cancelText:'Go back',onCancel:()=>!busy,
         onClose:()=>{
           const closedReview=review;
-          review=null;closeReview=null;checkoutAccess=null;draftVenue=venueId;
+          review=null;closeReview=null;checkoutAccess=null;draftVenue=bookingVenue()?.id;
           try {draft=submitted?{}:closedReview?.saveDraft()??{};}
           finally {queueQuote();}
         },
@@ -622,7 +624,7 @@
       closeReview=dlg.close;
       review=purpose.mount(dlg.host,{money,esc,humanTime,humanDate,creditHtml:(...args)=>c.checkoutCreditHtml(access,...args),
         maximumPlayers:data?.maximum_players,
-        draft:draftVenue===venueId?{...draft,use_credit:false}:{},onChange:()=>queueQuote()});
+        draft:draftVenue===bookingVenue()?.id?{...draft,use_credit:false}:{},onChange:()=>queueQuote()});
       renderSummary();queueQuote(true);
     }
     host.addEventListener('click',e=>{
@@ -632,8 +634,23 @@
       const v=e.target.closest('[data-venue]');if(v){selectVenue(Number(v.dataset.venue));return;}
       const b=e.target.closest('[data-cell]');if(b&&!b.disabled&&!matrix.inert){
         const found=slotButtons.get(b.dataset.cell);
-        if(!found?.bookable||!selectVenue(found.venue_id,false))return;
-        const k=token(found);if(selection.has(k))selection.delete(k);else selection.set(k,found);
+        if(!found?.bookable)return;
+        const k=token(found);
+        if(selection.has(k))selection.delete(k);
+        else{
+          const conflict=selections().find(slot=>slot.venue_id!==found.venue_id&&
+            minute(slot.start_time)<endMinute(found.end_time)&&minute(found.start_time)<endMinute(slot.end_time));
+          if(conflict){
+            const label=[conflict.venue_name,conflict.court_name,humanTime(conflict.start_time)+' – '+humanTime(conflict.end_time)].filter(Boolean).join(' · ');
+            const message='This time overlaps with '+label+'. Choose a different time.';
+            selectionAnnouncement.textContent=message;
+            toast(message,'warning');
+            return;
+          }
+          selection.set(k,found);
+          venueId=found.venue_id;
+        }
+        renderVenues();highlightVenue();
         key=null;syncAvailableButton(b,found,selection.has(k));queueQuote();return;}
       const card=e.target.closest('[data-card]');
       if(card&&!e.target.closest('button,a,.vg-rate-disclosure')){selectVenue(Number(card.dataset.card));return;}
@@ -643,7 +660,7 @@
       }
       if(e.target.closest('[data-vg-retry]'))refresh();
     });
-    return {refresh,render,changeDate,clear,invalidateQuote,renderCheckout:()=>{if(review)renderSummary();},closeCheckout:()=>{closeReview?.();draft={};draftVenue=null;queueQuote();},chooseCourt:id=>{const ct=(data?.courts||[]).find(c=>c.id===Number(id));if(ct&&!courtVisible(ct))return;if(ct)selectVenue(Number(ct.venue_id));else requestedCourt=Number(id);},getData:()=>data};
+    return {refresh,render,changeDate,clear,invalidateQuote,hasSelection:()=>selection.size>0,renderCheckout:()=>{if(review)renderSummary();},closeCheckout:()=>{closeReview?.();draft={};draftVenue=null;queueQuote();},chooseCourt:id=>{const ct=(data?.courts||[]).find(c=>c.id===Number(id));if(ct&&!courtVisible(ct))return;if(ct)selectVenue(Number(ct.venue_id));else requestedCourt=Number(id);},getData:()=>data};
   }
   global.PikolVenueMatrix={install};
 })(window);
