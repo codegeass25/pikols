@@ -130,6 +130,75 @@
     display:flex;justify-content:center;align-items:center;
     text-align:center;gap:4px;white-space:nowrap;font-size:clamp(.61rem,2.65vw,.74rem);
   }
+
+  body.player-app .vg-quick-checkout:not([hidden]) {
+    position: fixed;
+    z-index: 37;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(var(--mobile-nav-h, 62px) + env(safe-area-inset-bottom) + 13px);
+    display: grid;
+    grid-template: "copy action" auto "estimate action" auto / minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    width: auto;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 9px 10px 9px 12px;
+    color: var(--text-primary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    box-shadow: var(--shadow-md);
+  }
+
+  body.player-app .vg-quick-checkout .vg-selection-copy {
+    grid-area: copy;
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  body.player-app .vg-quick-checkout .vg-selection-title {
+    margin: 0;
+    font-size: .84rem;
+    font-weight: 750;
+    line-height: 1.22;
+  }
+
+  body.player-app .vg-quick-checkout :is(.vg-selection-count, .vg-selection-estimate-label) {
+    color: var(--text-secondary);
+    font-size: .73rem;
+    font-weight: 500;
+    line-height: 1.24;
+  }
+
+  body.player-app .vg-quick-checkout .vg-selection-estimate {
+    grid-area: estimate;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 4px;
+    margin: 0;
+    text-align: start;
+  }
+
+  body.player-app .vg-quick-checkout .vg-selection-estimate output {
+    color: var(--text-primary);
+    font-size: .93rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body.player-app .vg-quick-checkout #btn-confirm {
+    grid-area: action;
+    min-width: 102px;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-weight: 800;
+    text-align: center;
+    white-space: nowrap;
+  }
 }
 
 /* PIKOL 2026-10-13: Android Admin dialog scrolling and restricted player notice. */

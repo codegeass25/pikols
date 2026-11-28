@@ -311,15 +311,15 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <link rel="stylesheet" href="tournament-premium.css?v=67" />
 <script src="event-carousel.js?v=90-event-peek"></script>
 <script src="tournament-premium.js?v=91-android-events-date-nav"></script>
-<link rel="stylesheet" href="venue-booking.css?v=125-checkout-reopen">
+<link rel="stylesheet" href="venue-booking.css?v=126-checkout-assets">
 <script src="venue-ui.js?v=120-venue-booking"></script>
-<script src="booking-purpose.js?v=125-checkout-reopen"></script>
-<script src="venue-matrix.js?v=125-checkout-reopen"></script>
+<script src="booking-purpose.js?v=126-checkout-assets"></script>
+<script src="venue-matrix.js?v=126-checkout-assets"></script>
 <link rel="apple-touch-icon" href="icons/wenjelly-v73-apple.png" />
-<link rel="stylesheet" href="mobile-fit.css?v=125-checkout-reopen" />
+<link rel="stylesheet" href="mobile-fit.css?v=126-checkout-assets" />
 <link rel="stylesheet" href="event-carousel.css?v=90-event-peek" />
 <link rel="stylesheet" href="universal-responsive.css?v=101-responsive-v2-rotation-20261015" />
-<link rel="stylesheet" href="booking-purpose.css?v=125-checkout-reopen" />
+<link rel="stylesheet" href="booking-purpose.css?v=126-checkout-assets" />
 </head>
 <body class="player-app">
 
@@ -3899,7 +3899,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   window.addEventListener('appinstalled',function(){setMarked(true);deferredPrompt=null;sync();});
   window.addEventListener('pageshow',sync);document.addEventListener('visibilitychange',function(){if(!document.hidden)sync();});
   if(btn)btn.addEventListener('click',async function(){if(!deferredPrompt)return;btn.disabled=true;try{await deferredPrompt.prompt();var c=await deferredPrompt.userChoice;if(c&&c.outcome==='accepted')setMarked(true);}catch(_){}deferredPrompt=null;btn.disabled=false;sync();});
-  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=125-checkout-reopen',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
+  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=126-checkout-assets',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
   sync();
 })();
 </script>

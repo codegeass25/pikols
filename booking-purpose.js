@@ -11,6 +11,7 @@
     ['team_building', 'Team Building'], ['family_gathering', 'Family Gathering'],
     ['private_party', 'Private Party'], ['other_event', 'Other Event']
   ]);
+  const invoiceMoney = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 
   function safeReclubURL(value) {
     if (typeof value !== 'string') return '';
@@ -58,7 +59,13 @@
     return '<div class="purpose-checkout">' +
       '<form class="purpose-entry" aria-label="Booking purpose" novalidate><fieldset class="purpose-choices"><legend>What are you booking for?</legend><div class="purpose-choice-list">' +
       purposes.map(([value, title, detail]) => '<label class="purpose-choice" data-purpose-choice="' + value + '"><input type="radio" name="booking_purpose" value="' + value + '"><span><strong>' + title + '</strong><small>' + detail + '</small></span></label>').join('') +
-      '</div></fieldset><div class="purpose-fields" data-purpose-panel="hosted_open_play" hidden>' +
+      '</div></fieldset><div class="purpose-fields purpose-playing" data-purpose-panel="just_playing" hidden>' +
+      '<div class="field"><label class="label" for="pikol-purpose-players">Number of Players</label><div class="player-stepper">' +
+      '<button type="button" data-purpose-player-step="-1" aria-label="Fewer players">−</button>' +
+      '<select class="select" id="pikol-purpose-players" aria-describedby="pikol-purpose-player-limit"></select>' +
+      '<button type="button" data-purpose-player-step="1" aria-label="More players">+</button></div>' +
+      '<span class="field-hint" id="pikol-purpose-player-limit"></span></div></div>' +
+      '<div class="purpose-fields" data-purpose-panel="hosted_open_play" hidden>' +
       '<h3>Open Play details</h3><p>Players register and pay the host on Reclub. PIKOL collects your court rental.</p>' +
       field('title', 'Open Play title', '<input FIELD class="input" type="text" maxlength="100" required>') +
       field('reclub_url', 'Reclub event link', '<input FIELD class="input" type="url" maxlength="500" placeholder="https://reclub.co/m/…" required>') +
@@ -71,7 +78,10 @@
       field('event_type', 'Event type', '<select FIELD class="select" required><option value="">Select event type</option>' + [...eventTypes].map(([id, label]) => '<option value="' + id + '">' + label + '</option>').join('') + '</select>') +
       '<div class="purpose-pair">' + field('event_name', 'Event name', '<input FIELD class="input" type="text" maxlength="100" required>') +
       field('guest_count', 'Estimated guests', '<input FIELD class="input" type="number" inputmode="numeric" min="1" max="10000" step="1" required>') + '</div>' +
-      field('special_requests', 'Special requests <small>Optional</small>', '<textarea FIELD class="textarea" maxlength="500" rows="3"></textarea>') + '</div></form>' +
+      field('special_requests', 'Special requests <small>Optional</small>', '<textarea FIELD class="textarea" maxlength="500" rows="3"></textarea>') + '</div>' +
+      '<details class="purpose-notes"><summary>Additional notes</summary><div class="purpose-fields"><div class="field">' +
+      '<label class="label" for="pikol-purpose-notes">Additional Notes (Optional)</label><textarea class="textarea" id="pikol-purpose-notes" maxlength="300" placeholder="Special requests, equipment, occasion…"></textarea>' +
+      '</div></div></details></form>' +
       '<div class="purpose-review"><section class="purpose-preview" aria-labelledby="pikol-purpose-preview-title" hidden><h3 id="pikol-purpose-preview-title">Public listing preview</h3><div class="purpose-preview-content"></div></section>' +
       '<section class="purpose-invoice" aria-labelledby="pikol-purpose-invoice-title"><h3 id="pikol-purpose-invoice-title">Booking summary</h3>' +
       '<p class="purpose-schedule-context"></p><ul class="purpose-schedule"></ul><dl class="summary-list purpose-quote-lines"></dl><p class="purpose-quote-status" aria-live="polite" hidden></p><div class="purpose-credit"></div>' +
@@ -91,6 +101,13 @@
     const quoteLines = root.querySelector('.purpose-quote-lines');
     const quoteStatus = root.querySelector('.purpose-quote-status');
     const credit = root.querySelector('.purpose-credit');
+    const players = form.querySelector('#pikol-purpose-players');
+    const playerHint = form.querySelector('#pikol-purpose-player-limit');
+    const fewerPlayers = form.querySelector('[data-purpose-player-step="-1"]');
+    const morePlayers = form.querySelector('[data-purpose-player-step="1"]');
+    const notes = form.querySelector('#pikol-purpose-notes');
+    notes.value = draft.notes || '';
+    let playerLimit = 0;
     let context = { venue: null, date: '', selections: [] };
     let contextKey = '', invoiceHtml = '', creditHtmlCache = '', previewHtml = '';
     let wantsCredit = !!draft.use_credit;
@@ -105,6 +122,38 @@
     function trimmed(name) { return form.elements[name].value.trim(); }
     function text(name) { return plainText(form.elements[name].value); }
     function optionalNumber(name) { return form.elements[name].value === '' ? null : Number(form.elements[name].value); }
+
+    function syncPlayerButtons() {
+      const count = Number(players.value);
+      fewerPlayers.disabled = count <= 1;
+      morePlayers.disabled = count >= playerLimit;
+    }
+
+    function setPlayerLimit(value) {
+      const max = Number(value);
+      const limit = Number.isSafeInteger(max) && max > 0 ? max : 1;
+      if (limit === playerLimit) return;
+      const previous = Number(playerLimit ? players.value : draft.players) || 1;
+      playerLimit = limit;
+      players.innerHTML = Array.from({ length: limit }, (_, index) => {
+        const count = index + 1;
+        return '<option value="' + count + '">' + count + '</option>';
+      }).join('');
+      players.value = String(Math.max(1, Math.min(previous, limit)));
+      playerHint.textContent = limit === 1 ? '1 player' : '1 to ' + limit + ' players';
+      syncPlayerButtons();
+    }
+
+    setPlayerLimit(options.maximumPlayers);
+    players.addEventListener('change', syncPlayerButtons);
+    fewerPlayers.addEventListener('click', () => {
+      players.value = String(Number(players.value) - 1);
+      syncPlayerButtons();
+    });
+    morePlayers.addEventListener('click', () => {
+      players.value = String(Number(players.value) + 1);
+      syncPlayerButtons();
+    });
 
     function read(report = false) {
       const choice = selection();
@@ -144,13 +193,15 @@
     }
 
     function paintFields() {
+      const choice = selection();
       root.querySelectorAll('[data-purpose-panel]').forEach(panel => {
-        panel.hidden = panel.dataset.purposePanel !== selection();
-        panel.querySelectorAll('input,select,textarea').forEach(input => { input.disabled = panel.hidden; });
+        panel.hidden = panel.dataset.purposePanel !== choice;
+        panel.querySelectorAll('input[name],select[name],textarea[name]').forEach(input => { input.disabled = panel.hidden; });
       });
     }
 
     function setContext(next) {
+      setPlayerLimit(next.maximumPlayers);
       const config = next.venue?.booking_configuration || {};
       const nextKey = JSON.stringify([next.venue?.id, next.venue?.name, next.date, config, next.selections.map(slot => [slot.court_id, slot.court_name, slot.start_time, slot.end_time])]);
       if (nextKey === contextKey) return;
@@ -173,14 +224,35 @@
     function paintInvoice(q, status) {
       const row = (label, value, classes = '') => '<div class="summary-row ' + classes + '"><dt>' + esc(label) + '</dt><dd>' + value + '</dd></div>';
       const fee = q && Number(q.private_event_fee);
-      const nextInvoice = row('Court rental', q ? money(q.court_rental_base_amount ?? q.base_amount) : '—') +
-        (Number(q?.discount_amount) > 0 ? row('Best eligible discount', '−' + money(q.discount_amount)) : '') +
-        (fee > 0 ? row('Private event fee', money(fee)) + (q.private_event_fee_description ? '<div class="purpose-fee-description"><dt class="sr-only">Fee description</dt><dd>' + esc(q.private_event_fee_description) + '</dd></div>' : '') : '') +
-        row('Total', q ? '<strong>' + money(q.amount) + '</strong>' : '—', 'purpose-total');
+      const totalDiscount = Math.round(Number(q?.discount_amount) * 100);
+      const discounts = new Map([['Membership discount', 0]]);
+      let itemized = 0;
+      if (totalDiscount > 0) {
+        for (const slot of q.selections || []) {
+          const cents = Math.round(Number(slot.discount_amount) * 100);
+          if (!(cents > 0)) continue;
+          const promoTitle = slot.promotion?.title?.trim();
+          const title = slot.discount_source === 'membership' ? 'Membership discount' :
+            slot.discount_source === 'occasion' && promoTitle ? promoTitle + ' promo' : '';
+          if (!title) continue;
+          discounts.set(title, (discounts.get(title) || 0) + cents);
+          itemized += cents;
+        }
+        if (itemized > totalDiscount) {
+          discounts.clear();
+          itemized = 0;
+        }
+        if (itemized < totalDiscount) discounts.set('Applied discount', totalDiscount - itemized);
+      }
+      const discountRows = [...discounts].filter(([, cents]) => cents > 0).map(([title, cents]) =>
+        row(title, '−' + invoiceMoney.format(cents / 100), 'purpose-applied-discount')).join('');
+      const nextInvoice = row('Court rental subtotal', q ? invoiceMoney.format(q.court_rental_base_amount ?? q.base_amount) : '—') +
+        (fee > 0 ? row('Private event fee', invoiceMoney.format(fee)) + (q.private_event_fee_description ? '<div class="purpose-fee-description"><dt class="sr-only">Fee description</dt><dd>' + esc(q.private_event_fee_description) + '</dd></div>' : '') : '') +
+        discountRows + row('Total', q ? '<strong>' + invoiceMoney.format(q.amount) + '</strong>' : '—', 'purpose-total');
       if (nextInvoice !== invoiceHtml) { quoteLines.innerHTML = nextInvoice; invoiceHtml = nextInvoice; }
       if (quoteStatus.textContent !== status) quoteStatus.textContent = status;
       quoteStatus.hidden = !status;
-      const nextCredit = q ? creditHtml(q.amount, 'bk-use-credit') : '';
+      const nextCredit = q ? creditHtml(q.amount, 'bk-use-credit', invoiceMoney.format) : '';
       if (nextCredit !== creditHtmlCache) {
         credit.innerHTML = nextCredit;
         creditHtmlCache = nextCredit;
@@ -189,16 +261,23 @@
       }
     }
 
-    form.addEventListener('input', () => { paintFields(); preview(); onChange(); });
+    form.addEventListener('input', event => {
+      if (!controls.includes(event.target)) return;
+      paintFields();
+      preview();
+      onChange();
+    });
     form.addEventListener('submit', event => event.preventDefault());
     credit.addEventListener('change', event => { wantsCredit = event.target.checked; });
 
     return {
       setContext, read, paintInvoice,
+      players: () => Number(players.value),
+      notes: () => notes.value,
       useCredit: () => !!credit.querySelector('input')?.checked,
       saveDraft: () => ({
         ...Object.fromEntries(controls.filter(input => input.type !== 'radio').map(input => [input.name, input.value])),
-        booking_purpose: selection(), use_credit: wantsCredit
+        booking_purpose: selection(), use_credit: wantsCredit, players: players.value, notes: notes.value
       })
     };
   }
