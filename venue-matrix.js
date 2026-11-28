@@ -3,12 +3,21 @@
   function install(c) {
     const {esc,money,humanTime,humanDate,api,toast}=c,host=document.getElementById('venue-booking');
     let venues=[],venueId=null,data=null,selection=new Map(),quote=null,quoteSerial=0,request=0,date=c.date(),busy=false,key=null,quoteTimer=null,requestedCourt=null;
-    let review=null, closeReview=null, draft={}, draftVenue=null, quoteStamp='', quoteTask=null, quoteError='', idempotencyContext='', summaryMarkup='';
-    host.innerHTML='<section class="vg-booking-section vg-venue-section" aria-labelledby="vg-venue-title"><div class="vg-section-head"><h2 id="vg-venue-title">Select a Venue</h2></div><div class="vg-venues" id="vg-venue-rail" role="region" aria-label="Venue cards" tabindex="0"></div><div class="vg-venue-carousel-controls" hidden><button class="vg-venue-step" type="button" data-vg-carousel="prev" aria-controls="vg-venue-rail" aria-label="Previous venue">‹</button><div class="vg-venue-pages" role="group" aria-label="Browse venues"></div><button class="vg-venue-step" type="button" data-vg-carousel="next" aria-controls="vg-venue-rail" aria-label="Next venue">›</button></div></section><section class="vg-booking-section vg-schedule-section" aria-labelledby="vg-schedule-title"><div class="vg-section-head"><h2 id="vg-schedule-title">Court Schedule</h2><div class="vg-date-host"></div></div><p class="vg-schedule-help">Select a time to book. Choose a court name to see photos.</p><div class="vg-legend" aria-label="Availability legend"><span class="vg-key-available">Available</span><span class="vg-key-selected">Selected</span><span class="vg-key-booked">Booked</span><span class="vg-key-hosted">Hosted Open Play</span><span class="vg-key-smart">Smart Open Play</span><span class="vg-key-private">Private Event</span><span class="vg-key-held">Pending</span><span class="vg-key-blocked">Blocked</span></div><div class="vg-matrix-scroll" role="region" tabindex="0" aria-label="Court availability"></div><div class="vg-selection-live" aria-live="polite"></div></section><div class="vg-quick-checkout" hidden><span></span><button type="button" class="btn btn-lime" data-vg-checkout>Continue to Checkout</button></div>';
+    let review=null, closeReview=null, draft={}, draftVenue=null, quoteStamp='', quoteTask=null, quoteError='', idempotencyContext='';
+    host.innerHTML='<section class="vg-booking-section vg-venue-section" aria-labelledby="vg-venue-title"><div class="vg-section-head"><h2 id="vg-venue-title">Select a Venue</h2></div><div class="vg-venues" id="vg-venue-rail" role="region" aria-label="Venue cards" tabindex="0"></div><div class="vg-venue-carousel-controls" hidden><button class="vg-venue-step" type="button" data-vg-carousel="prev" aria-controls="vg-venue-rail" aria-label="Previous venue">‹</button><div class="vg-venue-pages" role="group" aria-label="Browse venues"></div><button class="vg-venue-step" type="button" data-vg-carousel="next" aria-controls="vg-venue-rail" aria-label="Next venue">›</button></div></section><section class="vg-booking-section vg-schedule-section" aria-labelledby="vg-schedule-title"><div class="vg-section-head"><h2 id="vg-schedule-title">Court Schedule</h2><div class="vg-date-host"></div></div><p class="vg-schedule-help">Select a time to book. Choose a court name to see photos.</p><div class="vg-legend" aria-label="Availability legend"><span class="vg-key-available">Available</span><span class="vg-key-selected">Selected</span><span class="vg-key-booked">Booked</span><span class="vg-key-hosted">Hosted Open Play</span><span class="vg-key-smart">Smart Open Play</span><span class="vg-key-private">Private Event</span><span class="vg-key-held">Pending</span><span class="vg-key-blocked">Blocked</span></div><div class="vg-matrix-scroll" role="region" tabindex="0" aria-label="Court availability"></div><div class="vg-selection-live sr-only" aria-live="polite"></div></section>';
+    host.querySelector('.vg-schedule-section').insertAdjacentHTML('beforeend',
+      '<section class="vg-quick-checkout" aria-labelledby="vg-selection-title" hidden>' +
+      '<div class="vg-selection-copy"><strong id="vg-selection-title" class="vg-selection-title">Your Selection</strong><span class="vg-selection-count"></span></div>' +
+      '<div class="vg-selection-estimate"><span class="vg-selection-estimate-label">Estimated total</span><output></output></div>' +
+      '<button type="button" class="btn btn-lime" id="btn-confirm" data-vg-checkout disabled>CHECK OUT</button></section>');
     const dateHost=host.querySelector('.vg-date-host'),fields=document.querySelector('.vg-date-fields'),calendar=document.querySelector('.booking-calendar-details');
     if(fields){fields.previousElementSibling?.remove();dateHost.append(fields);}if(calendar)dateHost.append(calendar);
-    const summary=document.getElementById('summary-list'),button=document.getElementById('btn-confirm');
     const quickCheckout=host.querySelector('.vg-quick-checkout');
+    const button=quickCheckout.querySelector('[data-vg-checkout]');
+    const selectedCount=quickCheckout.querySelector('.vg-selection-count');
+    const estimatedTotal=quickCheckout.querySelector('output');
+    const selectionAnnouncement=host.querySelector('.vg-selection-live');
+    const playersInput=document.getElementById('bk-players'),notesInput=document.getElementById('bk-notes');
     function token(s){return s.court_id+':'+s.start_time+':'+s.end_time;}
     function selections(){return [...selection.values()].sort((a,b)=>a.start_time.localeCompare(b.start_time)||a.court_id-b.court_id);}
     function clear(){selection.clear();quote=null;key=null;quoteSerial++;render();}
@@ -31,10 +40,6 @@
       return JSON.stringify([payload,selections().map(slot=>slot.price),eventFee]);
     }
     function currentQuote(payload){return payload&&quote&&quoteStamp===stamp(payload)?quote:null;}
-    function totals(){
-      const list=selections(),estimate=list.reduce((n,s)=>n+Number(s.price||0),0);
-      return {amount:quote?.amount??estimate,minutes:list.reduce((n,s)=>n+global.PikolAvailability.duration(s.start_time,s.end_time),0),base:quote?.court_rental_base_amount??quote?.base_amount??estimate,discount:quote?.discount_amount||0,fee:Number(quote?.private_event_fee||0)};
-    }
     async function refreshQuote(payload,signature,serial){
       try {
         const q=await api('/api/booking-groups/quote',{method:'POST',body:payload});
@@ -67,26 +72,19 @@
       quote=null;quoteSerial++;queueQuote();
     }
     function renderSummary(){
-      const list=selections(),t=totals(),v=currentVenue();
-      const markup='<div class="summary-row"><dt>Venue</dt><dd>'+esc(v?.name||'Select venue')+'</dd></div><div class="summary-row"><dt>Date</dt><dd>'+humanDate(date)+'</dd></div><div class="summary-row"><dt>Selections</dt><dd>'+list.length+(list.length===1?' slot':' slots')+' · '+(t.minutes/60)+((t.minutes/60)===1?' court-hour':' court-hours')+'</dd></div>'+'<div class="summary-row summary-subtotal"><dt>Court rental</dt><dd>'+(list.length?money(t.base):'—')+'</dd></div><div class="summary-row summary-discount"><dt>Best eligible discount</dt><dd>'+(t.discount>0?'−'+money(t.discount):'—')+'</dd></div>'+(t.fee>0?'<div class="summary-row"><dt>Private event fee</dt><dd>'+money(t.fee)+'</dd></div>':'')+'<div class="summary-row summary-total"><dt>Total</dt><dd><strong>'+(list.length?money(t.amount):'—')+'</strong></dd></div>'+(quote?.occasion_promotions?.length?'<div class="summary-row"><dt>Special occasion</dt><dd>'+quote.occasion_promotions.map(p=>esc(p.title)).join(', ')+'</dd></div>':'')+(list.length?'<button class="btn btn-ghost btn-sm" type="button" data-vg-clear>Clear Selection</button>':'');
-      if(markup!==summaryMarkup){
-        const restoreClear=document.activeElement?.matches('#summary-list [data-vg-clear]');
-        summary.innerHTML=markup;summaryMarkup=markup;
-        if(restoreClear)summary.querySelector('[data-vg-clear]')?.focus({preventScroll:true});
-      }
+      const list=selections(),payload=expected(),q=currentQuote(payload);
       button.disabled=busy||!list.length||matrix.inert;
-      const live=host.querySelector('.vg-selection-live'),message=list.length+' court time'+(list.length===1?'':'s')+' selected';
-      if(live.textContent!==message)live.textContent=message;
       quickCheckout.hidden=!list.length;
-      quickCheckout.querySelector('button').disabled=button.disabled;
-      const selectedText=list.length+(list.length===1?' time':' times')+' · '+money(t.amount);
-      if(quickCheckout.firstElementChild.textContent!==selectedText)quickCheckout.firstElementChild.textContent=selectedText;
-      document.getElementById('summary-card').classList.toggle('vg-has-selection',!!list.length);
+      const count=list.length+(list.length===1?' slot':' slots')+' selected';
+      if(selectionAnnouncement.textContent!==count)selectionAnnouncement.textContent=count;
+      if(selectedCount.textContent!==count)selectedCount.textContent=count;
+      const estimate=compactMoney.format(q?.court_rental_amount??q?.amount??list.reduce((total,slot)=>total+Number(slot.price||0),0));
+      if(estimatedTotal.textContent!==estimate)estimatedTotal.textContent=estimate;
       if(review){
-        review.setContext({venue:v,date,selections:list});
-        const payload=expected(),q=currentQuote(payload);
-        const status=!list.length?'Choose available court times to continue.':!payload?'Complete the required details to see your total.':q?'':quoteError||'Calculating your total…';
-        review.paintInvoice(q,status);
+        review.setContext({venue:currentVenue(),date,selections:list});
+        const reviewedPayload=expected(),reviewedQuote=currentQuote(reviewedPayload);
+        const status=!list.length?'Choose available court times to continue.':!reviewedPayload?'Complete the required details to see your total.':reviewedQuote?'':quoteError||'Calculating your total…';
+        review.paintInvoice(reviewedQuote,status);
       }
     }
 
@@ -98,6 +96,7 @@
     const compactMoney=new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',minimumFractionDigits:0,maximumFractionDigits:2});
     const scroller=host.querySelector('.vg-matrix-scroll');
     const schedule=host.querySelector('.vg-schedule-section');
+    const landscapeMedia=global.matchMedia?.('(min-width: 760px) and (orientation: landscape)');
     const rangeDetails=new Map();
     const slotButtons=new Map();
     const matrix=document.createElement('table');
@@ -234,30 +233,37 @@
       return slot.reservation_key||(['open_play','tournament'].includes(slot.event?.type)&&slot.event.id?slot.event.type+':'+slot.event.id:null);
     }
 
-    function layoutFor(courts,times) {
-      const rows=times.map(time=>({key:time.start+'|'+time.end,time,cells:[],height:0}));
-      for(const court of courts){
-        const slots=new Map(court.slots.map(slot=>[slot.start+'|'+slot.end,slot]));
-        for(let index=0;index<rows.length;index++){
-          const row=rows[index],slot=slots.get(row.key);
+    function timeKey(slot){return slot.start+'|'+slot.end;}
+
+    function layoutFor(courts,times,landscape) {
+      const timeRows=times.map(time=>({key:timeKey(time),time,cells:[],height:0}));
+      const courtRows=courts.map(court=>{
+        const courtRow={key:String(court.id),court,cells:[]};
+        const slots=new Map(court.slots.map(slot=>[timeKey(slot),slot]));
+        for(let index=0;index<timeRows.length;index++){
+          const row=timeRows[index],slot=slots.get(row.key);
           const kind=reservationKind(slot),group=identity(slot);
           let end=index;
           if(kind&&group){
-            while(end+1<rows.length){
-              const next=slots.get(rows[end+1].key);
-              if(rows[end].time.end!==rows[end+1].time.start||reservationKind(next)!==kind||identity(next)!==group)break;
+            while(end+1<timeRows.length){
+              const next=slots.get(timeRows[end+1].key);
+              if(timeRows[end].time.end!==timeRows[end+1].time.start||reservationKind(next)!==kind||identity(next)!==group)break;
               end++;
             }
           }
-          row.cells.push({key:String(court.id),court,slot,kind,span:end-index+1,start:row.time.start,end:rows[end].time.end,reservationEnd:slots.get(rows[end].key)?.reservation_end});
+          const last=timeRows[end];
+          const key=landscape?row.key:courtRow.key;
+          const cells=landscape?courtRow.cells:row.cells;
+          cells.push({key,court,slot,kind,span:end-index+1,start:row.time.start,end:last.time.end,reservationEnd:slots.get(last.key)?.reservation_end});
           if(kind==='hosted_open_play'&&end===index)row.height=118;
           index=end;
         }
-      }
-      return rows;
+        return courtRow;
+      });
+      return landscape?courtRows:timeRows;
     }
 
-    function renderReservation(node,cell) {
+    function renderReservation(node,cell,landscape) {
       const {court,slot,kind,start,end,span}=cell;
       const displayStart=slot.reservation_start&&slot.reservation_start>start?slot.reservation_start:start;
       const reservationEnd=cell.reservationEnd;
@@ -275,8 +281,10 @@
       let html;
       if(hosted){
         const link=global.PikolBookingPurpose?.safeReclubURL(hosted.reclub_url);
-        html='<article class="'+classes+'"><span class="vg-reservation-range">'+esc(range)+'</span>'+strong+
-          (hosted.player_fee!=null?'<span class="vg-reservation-fee">'+(Number(hosted.player_fee)===0?'Free':'<span class="vg-price-full">'+money(hosted.player_fee)+' per player</span><span class="vg-price-compact" aria-label="'+esc(money(hosted.player_fee)+' per player')+'">'+compactMoney.format(hosted.player_fee)+'/p</span>')+'</span>':'')+
+        const hours='<span class="vg-reservation-range">'+esc(range)+'</span>';
+        const fee=hosted.player_fee!=null?'<span class="vg-reservation-fee">'+(Number(hosted.player_fee)===0?'Free':'<span class="vg-price-full">'+money(hosted.player_fee)+' per player</span><span class="vg-price-compact" aria-label="'+esc(money(hosted.player_fee)+' per player')+'">'+compactMoney.format(hosted.player_fee)+'/p</span>')+'</span>':'';
+        const content=landscape?strong+'<span class="vg-reservation-meta">'+hours+fee+'</span>':hours+strong+fee;
+        html='<article class="'+classes+'">'+content+
           (link?'<a class="vg-join" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Join '+title+' on Reclub')+'"><span>Join<span class="vg-join-network"> on Reclub</span></span></a>':'')+'</article>';
       }else if(kind==='booking'||kind==='private_event'){
         rangeDetails.set(detailsKey,{court:court.name,date,start:displayStart,end:displayEnd,kind,slot,label});
@@ -318,10 +326,26 @@
       }
     }
 
+    function renderCourtHeader(node,court,compact) {
+      const photo=court.thumbnail_url||court.image_url;
+      const rates=(court.pricing_periods||[]).map(p=>Number(p.rate)).filter(Number.isFinite);
+      const min=Math.min(...rates),max=Math.max(...rates);
+      const format=compact?price=>compactMoney.format(price):money;
+      const hourly=rates.length?format(min)+(max>min?'–'+format(max):'')+'/hr':court.description||court.surface||'Court photos';
+      setContent(node,'<button type="button" class="vg-court-header" data-gallery="'+court.id+'" aria-label="View photos of '+esc(court.name)+'"><img src="'+esc(global.PikolVenueUI.photoUrl(photo,'court',c.assetUrl))+'" '+global.PikolVenueUI.fallbackAttr('court')+' width="96" height="64" loading="lazy" alt=""><span><strong>'+esc(court.name)+'</strong><small>'+esc(hourly)+'</small></span></button>');
+    }
+
+    function timelineTime(value) {
+      const [hours,minutes]=value.split(':');
+      const hour=Number(hours)%24;
+      return (hour%12||12)+':'+minutes+(hour>=12?'PM':'AM');
+    }
+
     function renderMatrix(){
       const venue=currentVenue(),courts=eligible(),timesByKey=new Map();
-      for(const court of courts)for(const slot of court.slots)timesByKey.set(slot.start+'|'+slot.end,slot);
+      for(const court of courts)for(const slot of court.slots)timesByKey.set(timeKey(slot),slot);
       const times=[...timesByKey.values()].sort((a,b)=>a.start.localeCompare(b.start)||global.PikolAvailability.duration(a.start,a.end)-global.PikolAvailability.duration(b.start,b.end));
+      const landscape=!!landscapeMedia?.matches;
       const title='Court Schedule'+(venue?' at '+venue.name:'');
       const heading=host.querySelector('#vg-schedule-title');
       if(heading.textContent!==title)heading.textContent=title;
@@ -329,45 +353,75 @@
       matrix.hidden=!times.length;
       matrix.inert=!!loadingDate;
       matrix.classList.toggle('vg-matrix-updating',!!loadingDate);
+      matrix.classList.toggle('vg-matrix-landscape',landscape);
       matrixMessage.hidden=!!times.length;
       schedule.dataset.courtCount=String(times.length?courts.length:0);
+      schedule.dataset.layout=landscape?'landscape':'portrait';
       schedule.style.setProperty('--vg-courts',String(courts.length));
+      schedule.style.setProperty('--vg-time-count',String(times.length));
+      rangeDetails.clear();
+      slotButtons.clear();
       if(!times.length){
         setContent(matrixMessage,data?'<div class="empty">'+(courts.length?'No time slots are configured for this venue.':'No courts are currently available.')+'</div>':'<div class="vg-matrix-skeleton" role="status"><span class="sr-only">Loading the court schedule</span></div>');
         return;
       }
-      rangeDetails.clear();
-      slotButtons.clear();
       const matrixLabel=(venue?.name||'Court availability')+' · '+humanDate(date);
       if(caption.textContent!==matrixLabel)caption.textContent=matrixLabel;
-      const headers=[{key:'time'},...courts.map(court=>({key:String(court.id),court}))];
-      keyed(columns,headers,'col',(col,{court})=>{col.className=court?'':'vg-time-col';});
-      keyed(columnHeading,headers,'th',(th,{court})=>{
-        th.scope='col';
-        if(!court){th.className='vg-time';setContent(th,'Time');return;}
-        const photo=court.thumbnail_url||court.image_url;
-        const rates=(court.pricing_periods||[]).map(p=>Number(p.rate)).filter(Number.isFinite);
-        const min=Math.min(...rates),max=Math.max(...rates);
-        const hourly=rates.length?money(min)+(max>min?'–'+money(max):'')+'/hr':court.description||court.surface||'Court photos';
-        setContent(th,'<button type="button" class="vg-court-header" data-gallery="'+court.id+'" aria-label="View photos of '+esc(court.name)+'"><img src="'+esc(global.PikolVenueUI.photoUrl(photo,'court',c.assetUrl))+'" '+global.PikolVenueUI.fallbackAttr('court')+' width="96" height="64" loading="lazy" alt=""><span><strong>'+esc(court.name)+'</strong><small>'+esc(hourly)+'</small></span></button>');
+      const headers=landscape?[{key:'courts'},...times.map(time=>({key:timeKey(time),time}))]:
+        [{key:'time'},...courts.map(court=>({key:String(court.id),court}))];
+      keyed(columns,headers,'col',(col,{key})=>{
+        col.className=key==='courts'?'vg-timeline-court-col':key==='time'?'vg-time-col':'';
       });
-      keyed(matrixBody,layoutFor(courts,times),'tr',(row,position)=>{
+      keyed(columnHeading,headers,'th',(th,{court,time})=>{
+        th.scope='col';
+        if(time){
+          th.className='vg-timeline-time';
+          th.setAttribute('aria-label',humanTime(time.start)+' to '+humanTime(time.end));
+          setContent(th,'<span>'+timelineTime(time.start)+'</span><small>'+timelineTime(time.end)+'</small>');
+        }else if(court){
+          renderCourtHeader(th,court,false);
+        }else{
+          th.className=landscape?'vg-timeline-courts':'vg-time';
+          setContent(th,landscape?'Courts':'Time');
+        }
+      });
+      keyed(matrixBody,layoutFor(courts,times,landscape),'tr',(row,position)=>{
         row.classList.toggle('vg-row-tall',position.height>0);
-        const cells=[{key:'time',time:position.time},...position.cells];
-        keyed(row,cells,cell=>cell.time?'th':'td',(node,cell)=>{
+        const axis=landscape?{key:'court',courtHeader:position.court}:{key:'time',time:position.time};
+        keyed(row,[axis,...position.cells],cell=>cell.time||cell.courtHeader?'th':'td',(node,cell)=>{
           if(cell.time){
             node.scope='row';
             node.className='vg-time';
             setContent(node,'<span>'+humanTime(cell.time.start)+'</span><small>'+humanTime(cell.time.end)+'</small>');
+          }else if(cell.courtHeader){
+            node.scope='row';
+            node.className='vg-timeline-court';
+            renderCourtHeader(node,cell.courtHeader,true);
           }else{
             node.className=cell.kind?'vg-range-cell':'vg-slot-cell';
-            if(node.rowSpan!==cell.span)node.rowSpan=cell.span;
-            if(cell.kind)renderReservation(node,cell);
+            const spanAttribute=landscape?'colSpan':'rowSpan';
+            if(node[spanAttribute]!==cell.span)node[spanAttribute]=cell.span;
+            if(cell.kind)renderReservation(node,cell,landscape);
             else renderSlot(node,cell);
           }
         });
       });
     }
+
+    const rotateMatrix=()=>{
+      const focused=document.activeElement;
+      const action=matrix.contains(focused)&&['data-cell','data-gallery','data-vg-details','data-op-join','data-home-event','href']
+        .find(attribute=>focused.hasAttribute(attribute));
+      const value=action&&focused.getAttribute(action);
+      renderMatrix();
+      scroller.scrollLeft=0;
+      if(action){
+        const equivalent=Array.from(matrix.querySelectorAll('['+action+']')).find(node=>node.getAttribute(action)===value);
+        (equivalent||scroller).focus({preventScroll:true});
+      }
+    };
+    if(landscapeMedia?.addEventListener)landscapeMedia.addEventListener('change',rotateMatrix);
+    else landscapeMedia?.addListener?.(rotateMatrix);
 
     function showDetails(details){
       if(!details)return;
@@ -417,7 +471,8 @@
         title:'Review your booking',wide:true,locked:true,body:purpose.checkoutHtml(),initialFocus:'[name="booking_purpose"]:checked',
         confirmText:'Reserve all selected slots',cancelText:'Go back',onCancel:()=>!busy,
         onClose:()=>{
-          draft=submitted?{}:review.saveDraft();draftVenue=venueId;review=null;closeReview=null;
+          draft=submitted?{}:review.saveDraft();draftVenue=venueId;
+          review.restoreFields();review=null;closeReview=null;
           queueQuote();
         },
         onConfirm:async()=>{
@@ -426,14 +481,14 @@
           if(!selection.size)throw new Error('Choose available court times to continue.');
           const q=currentQuote(payload);
           if(!q){queueQuote(true);throw new Error('Review the updated total before reserving the court times.');}
-          const body={...payload,players:Number(document.getElementById('bk-players').value),notes:document.getElementById('bk-notes').value,
+          const body={...payload,players:payload.booking_purpose==='just_playing'?Number(playersInput.value):1,notes:notesInput.value,
             expected_amount:q.amount,expected_quote_token:q.quote_token,use_credit:review.useCredit()};
           const context=JSON.stringify(body);
           if(!key||idempotencyContext!==context){key=crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(36).slice(2);idempotencyContext=context;}
           busy=true;
           try {
             const booking=await api('/api/booking-groups',{method:'POST',body:{...body,idempotency_key:key}});
-            submitted=true;clear();document.getElementById('bk-notes').value='';await c.loadBookings();c.loadCredit();c.goto('bookings');
+            submitted=true;clear();notesInput.value='';await c.loadBookings();c.loadCredit();c.goto('bookings');
             toast(booking.payment_required?'All selected times are held. Complete one payment before the timer expires.':'Booking confirmed.','success');
             if(booking.payment_required)setTimeout(()=>c.paymentDialog(booking.id),250);
           } catch(e) {
@@ -443,7 +498,9 @@
         }
       });
       closeReview=dlg.close;
-      review=purpose.mount(dlg.host,{money,esc,humanTime,humanDate,creditHtml:c.creditHtml,draft:draftVenue===venueId?draft:{},onChange:()=>queueQuote()});
+      review=purpose.mount(dlg.host,{money,esc,humanTime,humanDate,creditHtml:c.creditHtml,
+        playersField:playersInput.closest('.field'),notesField:notesInput.closest('.field'),
+        draft:draftVenue===venueId?draft:{},onChange:()=>queueQuote()});
       renderSummary();queueQuote(true);c.loadCredit().then(()=>renderSummary());
     }
     host.addEventListener('click',e=>{
@@ -462,7 +519,6 @@
       const gallery=e.target.closest('[data-gallery]');if(gallery){const ct=eligible().find(ct=>ct.id===Number(gallery.dataset.gallery));global.PikolVenueUI.gallery(ct,ct.images,c.assetUrl);}
       if(e.target.closest('[data-vg-retry]'))refresh();
     });
-    summary.addEventListener('click',e=>{if(e.target.closest('[data-vg-clear]'))clear();});button.onclick=checkout;
     return {refresh,render,changeDate,clear,invalidateQuote,renderCheckout:()=>{if(review)renderSummary();},closeCheckout:()=>{closeReview?.();draft={};draftVenue=null;queueQuote();},chooseCourt:id=>{const ct=(data?.courts||[]).find(c=>c.id===Number(id));if(ct&&!courtVisible(ct))return;if(ct)selectVenue(ct.venue_id);else requestedCourt=Number(id);},getData:()=>data};
   }
   global.PikolVenueMatrix={install};

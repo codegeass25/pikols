@@ -311,15 +311,15 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <link rel="stylesheet" href="tournament-premium.css?v=67" />
 <script src="event-carousel.js?v=90-event-peek"></script>
 <script src="tournament-premium.js?v=91-android-events-date-nav"></script>
-<link rel="stylesheet" href="venue-booking.css?v=123-booking-status">
+<link rel="stylesheet" href="venue-booking.css?v=124-final-booking">
 <script src="venue-ui.js?v=120-venue-booking"></script>
-<script src="booking-purpose.js?v=117-booking-upgrade"></script>
-<script src="venue-matrix.js?v=123-booking-status"></script>
+<script src="booking-purpose.js?v=124-final-booking"></script>
+<script src="venue-matrix.js?v=124-final-booking"></script>
 <link rel="apple-touch-icon" href="icons/wenjelly-v73-apple.png" />
-<link rel="stylesheet" href="mobile-fit.css?v=92-fraud-android" />
+<link rel="stylesheet" href="mobile-fit.css?v=124-final-booking" />
 <link rel="stylesheet" href="event-carousel.css?v=90-event-peek" />
 <link rel="stylesheet" href="universal-responsive.css?v=101-responsive-v2-rotation-20261015" />
-<link rel="stylesheet" href="booking-purpose.css?v=117-booking-upgrade" />
+<link rel="stylesheet" href="booking-purpose.css?v=124-final-booking" />
 </head>
 <body class="player-app">
 
@@ -533,24 +533,16 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
           <div class="vg-step-label">2 · SELECT DATE</div><div class="vg-date-fields booking-inputs"><div class="field"><label class="label" for="booking-date">Select Date</label><div class="vg-date-nav" role="group" aria-label="Booking date navigation"><button type="button" class="vg-date-arrow" id="book-date-prev" aria-label="Previous booking day" title="Previous day">&#8249;</button><span class="vg-date-picker"><span class="vg-date-visual" id="booking-date-visual" aria-hidden="true">Select date</span><input class="input" id="booking-date" type="date" aria-label="Select booking date" required/></span><button type="button" class="vg-date-arrow" id="book-date-next" aria-label="Next booking day" title="Next day">&#8250;</button></div></div><div class="field vg-legacy-time"><label class="label" for="booking-time">Start Time</label><select class="select" id="booking-time"><option value="">Choose a court first</option></select></div><div class="field vg-legacy-time"><label class="label" for="booking-end">End Time</label><select class="select" id="booking-end" disabled><option value="">Select start time first</option></select></div></div>
           <details class="booking-calendar-details"><summary>Browse calendar <span id="book-date-label"></span></summary><div class="card calendar" id="calendar"><div class="calendar-head"><button class="btn btn-ghost btn-icon" id="cal-prev" aria-label="Previous month">‹</button><span class="calendar-month" id="cal-month"></span><button class="btn btn-ghost btn-icon" id="cal-next" aria-label="Next month">›</button></div><div class="calendar-grid" id="cal-dow"></div><div class="calendar-grid" id="cal-days" role="grid"></div><button class="btn btn-outline btn-sm btn-block" id="cal-today">Today</button></div></details>
           <details id="slot-card" class="booking-times-details"><summary>View all time slots</summary><div class="slot-grid" id="slot-grid"></div></details>
+          <div id="booking-fee-status" class="hidden" role="status"><p class="field-hint">Payment details could not load.</p><button class="btn btn-outline btn-sm" data-retry-fees>Retry payment details</button></div>
         </div>
       </div>
     </section>
     </div>
-    <aside class="home-sidebar pikol-v72-promo-sidebar" aria-label="Booking checkout and club promotions">
-      <section class="booking-side-fields" aria-label="Player booking details">
+    <div class="booking-checkout-fields" hidden>
         <div class="field"><label class="label" for="bk-players">Number of Players</label><div class="player-stepper"><button type="button" data-player-change="-1" aria-label="Fewer players">−</button><select class="select" id="bk-players"><option value="1">1</option></select><button type="button" data-player-change="1" aria-label="More players">+</button></div><span class="field-hint" id="player-limit-hint"></span></div>
         <div class="field"><label class="label" for="bk-notes">Additional Notes (Optional)</label><textarea class="textarea" id="bk-notes" maxlength="300" placeholder="Special requests, equipment, occasion…"></textarea></div>
-      </section>
-      <section class="card action-card" id="summary-card" aria-label="Booking summary and checkout">
-        <h2 class="section-title"><span class="booking-side-icon" aria-hidden="true">▣</span> Booking Summary</h2>
-        <dl class="summary-list" id="summary-list" aria-live="polite"></dl>
-        <div class="booking-checkout-actions">
-          <p class="field-hint">Choose available court times within one venue and date. Review your selection before checkout.</p>
-          <div id="booking-fee-status" class="hidden" role="status"><p class="field-hint">Payment details could not load.</p><button class="btn btn-outline btn-sm" data-retry-fees>Retry payment details</button></div>
-          <button class="btn btn-primary btn-block" id="btn-confirm" data-loading="Booking…" disabled>Continue to Checkout →</button>
-        </div>
-      </section>
+    </div>
+    <aside class="home-sidebar pikol-v72-promo-sidebar" aria-label="Club promotions">
       <section class="booking-events-card" id="booking-events-card" aria-labelledby="booking-events-title" hidden>
         <div class="booking-side-heading"><h2 id="booking-events-title"><span class="booking-side-icon" aria-hidden="true">♜</span> Upcoming Events</h2><button class="booking-events-view-all" type="button" data-goto="tournaments">View All →</button></div>
         <div id="booking-promo-events" class="booking-promo-events" aria-live="polite"></div>
@@ -1326,10 +1318,10 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     if(!TOKEN||!USER){PIKOL_CREDIT={balance:0,reserved:0,available:0,history:[]};renderPikolCredit();return Promise.resolve(PIKOL_CREDIT);}
     return api('/api/credits/me').then(function(c){PIKOL_CREDIT=c||{balance:0,reserved:0,available:0,history:[]};renderPikolCredit();MULTI?.renderCheckout();return PIKOL_CREDIT;}).catch(function(){return PIKOL_CREDIT;});
   }
-  function creditChoiceHtml(fee,id) {
+  function creditChoiceHtml(fee,id,format=money) {
     var available=Number(PIKOL_CREDIT.available||0),eligible=Math.min(Math.max(0,Number(fee)||0),available);
     if(!(eligible>0.009))return '';
-    return '<label class="terms-check mt-3" style="align-items:flex-start"><input type="checkbox" id="'+id+'"/><span><strong>Use PIKOL Credit</strong><br><span class="tiny muted">Available '+money(available)+' · Up to '+money(eligible)+' can be applied to this fee.</span></span></label>';
+    return '<label class="terms-check mt-3" style="align-items:flex-start"><input type="checkbox" id="'+id+'"/><span><strong>Use PIKOL Credit</strong><br><span class="tiny muted">Available '+format(available)+' · Up to '+format(eligible)+' can be applied to this fee.</span></span></label>';
   }
   function onAuth(data) {
     TOKEN = data.token; USER = data.user;
@@ -3915,7 +3907,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   window.addEventListener('appinstalled',function(){setMarked(true);deferredPrompt=null;sync();});
   window.addEventListener('pageshow',sync);document.addEventListener('visibilitychange',function(){if(!document.hidden)sync();});
   if(btn)btn.addEventListener('click',async function(){if(!deferredPrompt)return;btn.disabled=true;try{await deferredPrompt.prompt();var c=await deferredPrompt.userChoice;if(c&&c.outcome==='accepted')setMarked(true);}catch(_){}deferredPrompt=null;btn.disabled=false;sync();});
-  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=123-booking-status',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
+  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=124-final-booking',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
   sync();
 })();
 </script>
