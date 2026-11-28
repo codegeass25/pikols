@@ -140,7 +140,7 @@
         (previous?'<p class="counter-notice">Rebook '+esc(previous.customer_name)+' using funds from '+esc(previous.reference)+'. Keep the same receiving account and amount.</p>':'')+
         (!extension&&!previous?control('counter-type','Customer type',select('counter-type',option('guest','Guest (No Account)')+option('registered','Registered Player')))+
           '<div id="counter-guest">'+control('counter-name','Guest full name','<input class="input" id="counter-name" maxlength="120" autocomplete="off">')+
-          control('counter-contact','Guest contact (optional)','<input class="input" id="counter-contact" maxlength="50" autocomplete="off">')+'</div>'+
+          control('counter-contact','Guest cellphone or email (optional)','<input class="input" id="counter-contact" maxlength="50" autocomplete="off" placeholder="0910 115 3351">')+'</div>'+
           '<div id="counter-player-box" hidden>'+control('counter-search','Search active players','<input class="input" id="counter-search" autocomplete="off">')+
           button('counter-find','Search')+control('counter-player','Registered player',select('counter-player',option('','Select a player')))+
           '<label class="counter-check"><input type="checkbox" id="counter-identity"> I confirmed this player’s identity.</label></div>':'')+

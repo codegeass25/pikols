@@ -177,10 +177,6 @@ body.player-app .pikol-v72-promo-sidebar .membership-promo .btn{min-height:38px;
 @media(max-width:380px){
   body.player-app .pikol-v72-promo-sidebar{padding-inline:12px}
 }
-/* 1-2 venues on desktop: fixed reasonable width, centered together. */
-/* Three cards fit evenly without stretching beyond a useful max width. */
-/* Mobile: count-independent one-card carousel, including exactly two venues.
-   The more-specific data-count=2 rule above must never squeeze two cards into one row. */
 /* Admin: avoid overlapping native time inputs, keep 3 original periods/IDs. */
 body.admin-app #venue-pricing-editor,body.admin-app #venue-pricing-editor *{box-sizing:border-box}
 body.admin-app #venue-pricing-editor .vg-pricing-hours,
@@ -212,8 +208,6 @@ body.admin-app #venue-pricing-editor .vg-pricing-table{min-width:0}
   body.admin-app #venue-pricing-editor .vg-pricing-row:not(.vg-pricing-heading){grid-template-columns:minmax(0,1fr)}
   body.admin-app #venue-pricing-editor .vg-pricing-row:not(.vg-pricing-heading) .vg-field{grid-column:1/-1}
 }
-
-/* Navigation arrows stay over the photo, never over venue titles or rate rows. */
 
 /* v91 — step 2 date stepper: native date picker remains available on every phone. */
 #tab-book .vg-date-host{flex-basis:272px;min-width:0}
@@ -304,8 +298,8 @@ body.admin-app #venue-pricing-editor .vg-pricing-table{min-width:0}
   --vg-hosted: #256385;
   --vg-hosted-bg: #e3eff8;
   --vg-hosted-edge: #5298c5;
-  --vg-smart: #3a624d;
-  --vg-smart-bg: #e5efe7;
+  --vg-open-play: #3a624d;
+  --vg-open-play-bg: #e5efe7;
   --vg-private: #634b77;
   --vg-private-bg: #eee8f5;
   --vg-held: #785928;
@@ -324,8 +318,8 @@ body.admin-app #venue-pricing-editor .vg-pricing-table{min-width:0}
   --vg-hosted: #9cceef;
   --vg-hosted-bg: #283f50;
   --vg-hosted-edge: #509dd0;
-  --vg-smart: #badbc6;
-  --vg-smart-bg: #2c443e;
+  --vg-open-play: #badbc6;
+  --vg-open-play-bg: #2c443e;
   --vg-private: #dbc5ec;
   --vg-private-bg: #443b53;
   --vg-held: #e3cca2;
@@ -341,7 +335,7 @@ body.admin-app #venue-pricing-editor .vg-pricing-table{min-width:0}
 .vg-key-selected { --swatch: var(--premium-lime); }
 .vg-key-booked { --swatch: var(--vg-booked); --swatch-border: var(--vg-booked-edge); }
 .vg-key-hosted { --swatch: var(--vg-hosted-bg); color: var(--vg-hosted); }
-.vg-key-smart { --swatch: var(--vg-smart-bg); color: var(--vg-smart); }
+.vg-key-open-play { --swatch: var(--vg-open-play-bg); color: var(--vg-open-play); }
 .vg-key-private { --swatch: var(--vg-private-bg); color: var(--vg-private); }
 .vg-key-held { --swatch: var(--vg-held-bg); --swatch-border: var(--vg-held-edge); color: var(--vg-held); }
 .vg-legend .vg-key-held::before { border-style: dashed; }
@@ -383,7 +377,7 @@ button.vg-cell:active, button.vg-reservation:active { transform: scale(.98); }
 button.vg-reservation-booking:hover { border-color: var(--vg-booked-label); }
 #tab-book .vg-reservation-booking:focus-visible { outline: 3px solid var(--vg-booked-label); outline-offset: -3px; }
 .vg-reservation-hosted_open_play { --range-fg: var(--vg-hosted); --range-bg: var(--vg-hosted-bg); --range-edge: var(--vg-hosted-edge); }
-.vg-reservation-open_play { --range-fg: var(--vg-smart); --range-bg: var(--vg-smart-bg); }
+.vg-reservation-open_play { --range-fg: var(--vg-open-play); --range-bg: var(--vg-open-play-bg); }
 .vg-reservation-private_event, .vg-reservation-tournament { --range-fg: var(--vg-private); --range-bg: var(--vg-private-bg); }
 .vg-reservation-hold { --range-fg: var(--vg-held); --range-bg: var(--vg-held-bg); --range-edge: var(--vg-held-edge); border-style: dashed; }
 .vg-reservation-hold strong { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
@@ -404,7 +398,7 @@ button.vg-reservation-booking:hover { border-color: var(--vg-booked-label); }
 .vg-booking-details div { display: grid; grid-template-columns: 1fr 2.6fr; align-items: baseline; gap: 8px; padding: 11px 0; border-bottom: 1px solid var(--border); }
 .vg-booking-details div:last-child { border-bottom: 0; }
 .vg-booking-details dd { margin: 0; font-weight: 650; }
-.vg-quick-checkout, .vg-venue-carousel-controls, .vg-price-compact { display: none; }
+.vg-quick-checkout, .vg-price-compact { display: none; }
 .vg-quick-checkout:not([hidden]) {
   display: flex;
   justify-content: space-between;
@@ -428,256 +422,408 @@ button.vg-reservation-booking:hover { border-color: var(--vg-booked-label); }
 .vg-quick-checkout output { font-size: 1rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .vg-quick-checkout [data-vg-checkout] { flex: none; min-height: 44px; padding-inline: 14px; white-space: nowrap; font-weight: 800; }
 .vg-quick-checkout [data-vg-checkout]:disabled { opacity: .5; }
-@media(min-width:768px) {
-  body.player-app .pikol-v72-layout {
-    width: min(100%, 1240px);
-    margin-inline: auto;
-  }
-  #tab-book .vg-schedule-section {
-    --vg-desktop-time-width: 78px;
-    --vg-desktop-court-width: 156px;
-    --vg-desktop-grid-width: calc(var(--vg-desktop-time-width) + var(--vg-courts, 4) * var(--vg-desktop-court-width) + 2px);
-    box-sizing: border-box;
-    width: min(100%, max(500px, calc(var(--vg-desktop-grid-width) + 50px)));
-    margin-inline: auto;
-  }
-  #tab-book .vg-schedule-section > .vg-section-head {
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-  }
-  #tab-book .vg-schedule-section .vg-date-host {
-    flex: 0 1 auto;
-    width: min(100%, 272px);
-  }
-  #tab-book .vg-schedule-help { text-align: center; }
-  #tab-book .vg-schedule-section .vg-legend { justify-content: center; }
-  #tab-book .vg-matrix-scroll {
-    box-sizing: border-box;
-    width: min(100%, var(--vg-desktop-grid-width));
-    margin-inline: auto;
-  }
-  #tab-book .vg-matrix {
-    --vg-time-width: var(--vg-desktop-time-width);
-    min-width: calc(var(--vg-time-width) + var(--vg-courts) * 122px);
-  }
-  #tab-book .vg-matrix .vg-time {
-    padding-inline: 3px;
-    text-align: center;
-  }
-  #tab-book .vg-court-header {
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-  }
+/* The common availability model switches its presentation to match the available space. */
+body.player-app .app-body {
+  width: min(1700px, calc(100% - clamp(20px, 4vw, 72px)));
+  max-width: none;
 }
-@media(max-width:700px) {
-  .vg-section-head { align-items: flex-start; flex-wrap: wrap; }
-  #tab-book .vg-schedule-section { padding-inline: 10px; }
-  #tab-book .vg-date-host { flex: 1 1 100%; max-width: 100%; margin-left: 0; }
-  .vg-schedule-help { margin-top: 0; }
-  .vg-matrix { --vg-time-width: 57px; min-width: calc(var(--vg-time-width) + var(--vg-courts) * 100px); }
-  .vg-matrix th, .vg-matrix td { padding-inline: 3px; }
-  .vg-matrix .vg-time { padding-inline: 5px 1px; font-size: .69rem; }
-  .vg-details-dialog { width: min(460px, calc(100vw - 24px)); }
+body.player-app .pikol-v72-layout {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: auto;
+  gap: 10px;
 }
-@media(max-width:767px) {
-  .vg-venues[data-venue-count]:not([data-venue-count="1"], [data-venue-count="0"]) {
+html.pikol-android:has(body.player-app:not(.sheet-open) #venue-booking),
+body.player-app:not(.sheet-open):has(#venue-booking),
+body.player-app:not(.sheet-open) #tab-book.site-sheet,
+body.player-app:not(.sheet-open) #tab-book .booking-controls {
+  touch-action: auto !important;
+}
+body.player-app .pikol-v72-promo-sidebar {
+  width: 100%;
+  margin-inline: auto;
+}
+@media (min-width: 720px) {
+  body.player-app .pikol-v72-promo-sidebar {
     display: grid;
-    grid-auto-flow: column;
-    grid-template-columns: none;
-    grid-auto-columns: min(86%, 430px);
-    gap: 10px;
-    padding: 3px 3px 7px;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 3px;
-    scrollbar-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
   }
-  .vg-venues::-webkit-scrollbar { display: none; }
-  .vg-venues > [data-card] { scroll-snap-align: start; }
-  .vg-venue-carousel-controls:not([hidden]) { display: flex; justify-content: center; align-items: center; gap: 7px; }
-  .vg-venue-pages { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: wrap; }
-  .vg-venue-step, .vg-venue-pages button { display: grid; place-items: center; width: 36px; height: 44px; padding: 0; background: transparent; color: var(--text-primary); border: 0; border-radius: 10px; cursor: pointer; }
-  .vg-venue-step { width: 44px; font: inherit; font-size: 1.4rem; }
-  .vg-venue-step:disabled { opacity: .35; cursor: default; }
-  .vg-venue-pages button::after { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); content: ''; }
-  .vg-venue-pages button[aria-current]::after { width: 10px; height: 10px; background: var(--premium-lime); box-shadow: 0 0 0 1px var(--border-strong); }
-
-  body.player-app .vg-schedule-section:is([data-court-count="1"], [data-court-count="2"], [data-court-count="3"], [data-court-count="4"]) .vg-matrix-scroll {
-    --vg-time-width: 48px;
-    --vg-court-width: min(76px, calc((100% - var(--vg-time-width) - 2px) / 4));
-    width: calc(var(--vg-time-width) + var(--vg-courts) * var(--vg-court-width) + 2px);
-    box-sizing: border-box;
-    margin-inline: auto;
-    overflow: visible;
-    touch-action: pan-y pinch-zoom;
-    transition: none;
-  }
-  .vg-schedule-section:is([data-court-count="1"], [data-court-count="2"], [data-court-count="3"], [data-court-count="4"]) .vg-matrix {
-    --vg-time-width: inherit;
-    min-width: 0;
-  }
-  .vg-schedule-section:is([data-court-count="1"], [data-court-count="2"], [data-court-count="3"], [data-court-count="4"]) .vg-matrix thead {
-    position: sticky;
-    top: 0;
-    z-index: 4;
-    background: var(--surface);
-    box-shadow: 0 1px var(--border);
-  }
-  .vg-matrix thead th { height: 54px; padding: 3px; }
-  .vg-matrix .vg-time { padding-inline: 3px 1px; font-size: .64rem; }
-  .vg-matrix .vg-court-header { justify-content: center; flex-wrap: nowrap; flex-direction: column; gap: 3px; text-align: center; }
-  .vg-matrix .vg-court-header img { width: 28px; height: 21px; }
-  .vg-matrix .vg-court-header strong { font-size: .71rem; }
-  .vg-matrix .vg-court-header small { display: none; }
-  .vg-matrix .vg-cell { font-size: .74rem; overflow-wrap: anywhere; }
-  .vg-matrix button.vg-cell { gap: 2px; padding-inline: 1px; }
-  .vg-matrix .vg-slot-status { font-size: .70rem; }
-  .vg-matrix .vg-slot-rate { font-size: .65rem; }
-  .vg-matrix .vg-reservation { inset-inline: 3px; padding: 4px; align-items: center; text-align: center; font-size: .68rem; }
-  .vg-reservation-hold strong { gap: 3px; }
-  .vg-hold-clock { width: 10px; height: 10px; }
-  .vg-matrix .vg-reservation-range, .vg-matrix .vg-reservation-fee { font-size: .61rem; }
-  .vg-reservation-short:not(.vg-reservation-hosted_open_play) .vg-reservation-range { display: none; }
-  .vg-matrix .vg-reservation-hosted_open_play { gap: 3px; }
-  .vg-matrix .vg-join { min-height: 40px; padding: 3px 6px; }
-  .vg-matrix .vg-price-full, .vg-matrix .vg-join-network { display: none; }
-  .vg-matrix .vg-price-compact { display: inline; }
 }
-@media(min-width:760px) and (orientation:landscape) {
-  body.player-app .pikol-v72-layout {
+
+body.player-app #tab-book .vg-venues {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(5px, 1.2vw, 14px);
+  overflow: visible;
+}
+.vg-venues > .empty { grid-column: 1 / -1; }
+.vg-rate-disclosure { display: none; }
+.vg-venue-photo { width: 100%; height: clamp(105px, 12vw, 186px); aspect-ratio: auto; }
+.vg-venue-copy > span { overflow-wrap: break-word; }
+@media (min-width: 1100px) {
+  #tab-book .vg-venue-meta > .vg-venue-pricing {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #tab-book .vg-venue-meta > .vg-venue-pricing .vg-rate-period {
     grid-template-columns: minmax(0, 1fr);
-    width: min(calc(100% - 32px), 1450px);
-    margin-inline: auto;
-  }
-  #tab-book .vg-schedule-section[data-layout="landscape"] {
-    --vg-timeline-court-width: clamp(68px, 8.2vw, 116px);
-    width: 100%;
-    max-width: none;
-    padding: 20px clamp(7px, 1vw, 14px);
-  }
-  #tab-book .vg-schedule-section[data-layout="landscape"] > .vg-section-head {
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-  }
-  #tab-book .vg-schedule-section[data-layout="landscape"] .vg-date-host {
-    flex: 0 1 auto;
-    width: min(100%, 272px);
-    margin-inline: 0;
-  }
-  #tab-book .vg-schedule-section[data-layout="landscape"] .vg-schedule-help { text-align: center; }
-  #tab-book .vg-schedule-section[data-layout="landscape"] .vg-legend { justify-content: center; }
-  #tab-book .vg-schedule-section[data-layout="landscape"] .vg-matrix-scroll {
-    box-sizing: border-box;
-    width: 100%;
-    margin-inline: auto;
-    overflow-x: auto;
-    touch-action: pan-x pan-y pinch-zoom;
-    padding: 3px;
-    border-radius: 14px;
-  }
-  #tab-book .vg-matrix.vg-matrix-landscape {
-    min-width: calc(var(--vg-timeline-court-width) + var(--vg-time-count) * 32px);
-  }
-  .vg-matrix-landscape .vg-timeline-court-col { width: var(--vg-timeline-court-width); }
-  #tab-book .vg-matrix-landscape thead th {
-    height: 41px;
-    padding: 0 1px 5px;
-    text-align: center;
-    border-bottom: 1px solid var(--border);
-  }
-  #tab-book .vg-matrix-landscape .vg-timeline-courts {
-    padding-inline: 8px;
-    text-align: left;
-    font-size: .8rem;
-  }
-  .vg-matrix-landscape .vg-timeline-time span,
-  .vg-matrix-landscape .vg-timeline-time small {
-    display: block;
-    white-space: nowrap;
-    line-height: 1.1;
-  }
-  .vg-matrix-landscape .vg-timeline-time span {
-    font-size: clamp(8px, .9vw, 13px);
-    font-weight: 750;
-  }
-  .vg-matrix-landscape .vg-timeline-time small {
-    margin-top: 3px;
-    color: var(--text-secondary);
-    font-size: 7px;
-    font-weight: 450;
-  }
-  #tab-book .vg-matrix-landscape tbody tr { height: 72px; }
-  #tab-book .vg-matrix-landscape .vg-timeline-court { padding: 3px; }
-  #tab-book .vg-matrix-landscape .vg-court-header {
-    flex-direction: column;
-    justify-content: center;
-    flex-wrap: nowrap;
-    gap: 4px;
-    text-align: center;
-  }
-  #tab-book .vg-matrix-landscape .vg-court-header img {
-    width: clamp(22px, 2.3vw, 32px);
-    height: clamp(22px, 2vw, 28px);
-  }
-  #tab-book .vg-matrix-landscape .vg-court-header strong { font-size: clamp(10px, .85vw, 12px); }
-  #tab-book .vg-matrix-landscape .vg-court-header small {
-    display: block;
-    font-size: clamp(8px, .7vw, 10px);
-  }
-  #tab-book .vg-matrix-landscape tbody td { padding: 3px 2px; vertical-align: middle; }
-  .vg-matrix-landscape :is(.vg-cell, .vg-reservation) { border-radius: 8px; }
-  #tab-book .vg-matrix-landscape .vg-cell {
-    height: 58px;
-    min-height: 44px;
-    padding: 2px 1px;
     gap: 3px;
-    text-align: center;
-    overflow-wrap: anywhere;
   }
-  #tab-book .vg-matrix-landscape :is(.vg-slot-status, .vg-unavailable) {
-    font-size: clamp(8px, .77vw, 11px);
+  #tab-book .vg-venue-meta > .vg-venue-pricing b {
+    white-space: normal;
+    overflow-wrap: break-word;
   }
-  #tab-book .vg-matrix-landscape .vg-slot-rate { font-size: clamp(8px, .68vw, 10px); }
-  .vg-matrix-landscape .vg-reservation {
-    inset: 6px 2px;
+}
+
+#tab-book .vg-schedule-section {
+  --vg-venue-active: #5e760e;
+  --vg-venue-outline: #a87500;
+  --vg-venue-outline-glow: #e7be436e;
+  --vg-court-min: clamp(98px, 28vw, 134px);
+  --vg-time-width: clamp(59px, 16vw, 76px);
+  --vg-timeline-court-width: clamp(76px, 11cqi, 140px);
+  container-type: inline-size;
+  scroll-margin-top: 88px;
+}
+[data-theme="dark"] #tab-book .vg-schedule-section {
+  --vg-venue-active: var(--premium-lime, #c4ff38);
+  --vg-venue-outline: #f5f64a;
+  --vg-venue-outline-glow: #f5f64a9c;
+}
+#tab-book .vg-matrix-scroll {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 16px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: auto;
+  isolation: isolate;
+  scroll-padding-inline-start: var(--vg-time-width);
+}
+#tab-book .vg-matrix-scroll::-webkit-scrollbar { display: none; }
+#tab-book .vg-matrix {
+  --vg-time-width: inherit;
+  min-width: calc(var(--vg-time-width) + var(--vg-courts) * var(--vg-court-min));
+}
+#tab-book .vg-venue-heading {
+  padding: 0;
+  color: var(--text-primary);
+  font-size: .77rem;
+  text-align: start;
+}
+#tab-book .vg-venue-heading > span {
+  display: inline-block;
+  max-width: 100%;
+  padding: 5px 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  font-weight: 790;
+}
+#tab-book .vg-venue-heading.is-selected > span,
+#tab-book .vg-venue-group.is-selected .vg-venue-heading > span {
+  color: var(--vg-venue-active);
+  border-color: var(--vg-venue-active);
+  background: color-mix(in srgb, var(--vg-venue-active) 12%, var(--surface));
+}
+
+/* The portrait schedule is one native scroll container with a shared time column. */
+#tab-book .vg-matrix:not(.vg-matrix-landscape) :is(th, td) {
+  padding: 2px 3px;
+}
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-time {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--surface);
+  box-shadow: 1px 0 var(--border);
+  padding-inline: 4px;
+  font-size: clamp(.68rem, 2.7vw, .78rem);
+  text-align: center;
+}
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-time-end {
+  margin-top: 2px;
+  font-size: .84em;
+  font-weight: 500;
+  line-height: 1.15;
+}
+#tab-book .vg-matrix:not(.vg-matrix-landscape) thead .vg-time { z-index: 4; }
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-venue-heading {
+  height: 39px;
+  background: var(--surface-2);
+  text-align: center;
+}
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-venue-heading > span {
+  max-width: calc(100% - 8px);
+  font-size: clamp(.68rem, 2.6vw, .78rem);
+  line-height: 1.2;
+}
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-court-headings th { height: 63px; }
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-court-header {
+  justify-content: center;
+  min-height: 52px;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-court-header img { width: 25px; height: 23px; }
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-court-header strong {
+  font-size: .72rem;
+  overflow-wrap: break-word;
+}
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-court-header small { display: none; }
+#tab-book .vg-matrix:not(.vg-matrix-landscape) tbody tr { height: 44px; }
+#tab-book .vg-matrix:not(.vg-matrix-landscape) tbody tr.vg-row-tall { height: 92px; }
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-cell {
+  min-height: 40px;
+  padding-block: 2px;
+  gap: 1px;
+  border-radius: 9px;
+  font-size: .75rem;
+}
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-slot-rate { font-size: .66rem; }
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-group-start { border-inline-start: 1px solid var(--border); }
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-venue-heading:first-of-type { border-inline-start: 0; }
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-reservation {
+  inset: 2px 3px;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 9px;
+  font-size: .72rem;
+}
+#tab-book .vg-matrix:not(.vg-matrix-landscape) :is(.vg-reservation-range, .vg-reservation-fee) {
+  font-size: .65rem;
+}
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-reservation-short:not(.vg-reservation-hosted_open_play) .vg-reservation-range {
+  display: none;
+}
+#tab-book .vg-matrix:not(.vg-matrix-landscape) .vg-join { min-height: 34px; padding: 3px 6px; }
+
+/* The landscape schedule fits a shared timeline above all venue groups. */
+#tab-book .vg-schedule-section[data-layout="landscape"] .vg-matrix-scroll { overflow: visible; }
+#tab-book .vg-matrix.vg-matrix-landscape { min-width: 0; }
+#tab-book .vg-matrix-landscape .vg-timeline-court-col { width: var(--vg-timeline-court-width); }
+#tab-book .vg-matrix-landscape thead th {
+  height: 43px;
+  padding: 3px 1px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+#tab-book .vg-matrix-landscape .vg-timeline-courts { text-align: left; padding-inline: 8px; }
+.vg-timeline-time :is(span, small) {
+  display: block;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.vg-timeline-time span { font-size: clamp(8px, .9cqi, 13px); font-weight: 750; }
+.vg-timeline-time .vg-time-end { margin-top: 2px; color: var(--text-secondary); font-size: clamp(7px, .76cqi, 11px); }
+#tab-book .vg-matrix-landscape tr { height: 54px; }
+#tab-book .vg-matrix-landscape tr.vg-venue-band { height: 42px; scroll-margin-top: 80px; }
+#tab-book .vg-matrix-landscape .vg-venue-group { scroll-margin-top: 80px; }
+#tab-book .vg-matrix-landscape .vg-venue-heading {
+  padding: 5px 3px;
+  border-top: 1px solid var(--border);
+}
+#tab-book .vg-matrix-landscape .vg-venue-group:first-of-type .vg-venue-heading { border-top: 0; }
+#tab-book .vg-matrix-landscape .vg-venue-heading > span { font-size: .86rem; }
+#tab-book .vg-matrix-landscape :is(.vg-timeline-court, td) { padding: 2px; }
+#tab-book .vg-matrix-landscape .vg-court-header {
+  min-height: 48px;
+  gap: 5px;
+  padding: 3px 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+#tab-book .vg-matrix-landscape .vg-court-header img { width: 26px; height: 24px; }
+#tab-book .vg-matrix-landscape .vg-court-header strong { font-size: clamp(10px, 1.04cqi, 13px); }
+#tab-book .vg-matrix-landscape .vg-court-header small { display: none; }
+#tab-book .vg-matrix-landscape .vg-cell {
+  height: 49px;
+  min-height: 44px;
+  padding: 2px 1px;
+  gap: 2px;
+  border-radius: 8px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#tab-book .vg-matrix-landscape :is(.vg-slot-status, .vg-unavailable) { font-size: clamp(8px, .91cqi, 11px); }
+#tab-book .vg-matrix-landscape .vg-slot-rate { font-size: clamp(8px, .86cqi, 11px); }
+#tab-book .vg-matrix-landscape .vg-reservation {
+  inset: 2px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  font-size: clamp(9px, .98cqi, 13px);
+}
+#tab-book .vg-matrix-landscape .vg-reservation-hosted_open_play {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  padding-block: 1px;
+}
+#tab-book .vg-matrix-landscape .vg-reservation-hosted_open_play strong {
+  display: block;
+  max-width: 100%;
+  line-height: 1.03;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.vg-matrix-landscape :is(.vg-reservation-range, .vg-reservation-fee) {
+  font-size: clamp(8px, .85cqi, 11px);
+}
+.vg-matrix-landscape .vg-reservation-short .vg-reservation-range { display: none; }
+.vg-matrix-landscape .vg-reservation-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  column-gap: 4px;
+}
+#tab-book .vg-matrix-landscape .vg-join {
+  min-height: 20px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  font-size: clamp(8px, .83cqi, 11px);
+}
+#tab-book .vg-matrix-landscape .vg-reservation-hosted_open_play .vg-join {
+  min-height: 18px;
+  padding-block: 1px;
+}
+/* Trace the selected venue without taking space from its slots or scroll area. */
+#tab-book .vg-matrix .vg-venue-group.is-selected .vg-court-header,
+#tab-book .vg-matrix .vg-venue-court-active > .vg-court-header {
+  border-color: var(--vg-venue-outline);
+  box-shadow: 0 0 6px var(--vg-venue-outline-glow), inset 0 0 0 1px var(--vg-venue-outline);
+}
+#tab-book .vg-matrix-landscape .vg-venue-group.is-selected > tr > :is(:first-child, :last-child),
+#tab-book .vg-matrix-landscape .vg-venue-group.is-selected > tr:last-child > *,
+#tab-book .vg-matrix .vg-group-headings .vg-venue-heading.is-selected,
+#tab-book .vg-matrix .vg-venue-court-active:is(.vg-group-start, .vg-group-end, .vg-group-bottom) {
+  position: relative;
+}
+#tab-book .vg-matrix-landscape .vg-venue-group.is-selected > tr > :is(:first-child, :last-child)::after,
+#tab-book .vg-matrix-landscape .vg-venue-group.is-selected > tr:last-child > *::after,
+#tab-book .vg-matrix .vg-group-headings .vg-venue-heading.is-selected::after,
+#tab-book .vg-matrix .vg-venue-court-active:is(.vg-group-start, .vg-group-end, .vg-group-bottom)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border: 0 solid var(--vg-venue-outline);
+  border-block-width: var(--vg-outline-top, 0px) var(--vg-outline-bottom, 0px);
+  border-inline-width: var(--vg-outline-start, 0px) var(--vg-outline-end, 0px);
+  border-radius: var(--vg-outline-radius, 0);
+  filter: drop-shadow(0 0 3px var(--vg-venue-outline-glow));
+}
+#tab-book .vg-matrix-landscape .vg-venue-group.is-selected > tr > :first-child,
+#tab-book .vg-matrix .vg-group-headings .vg-venue-heading.is-selected,
+#tab-book .vg-matrix .vg-venue-court-active.vg-group-start { --vg-outline-start: 2px; }
+#tab-book .vg-matrix-landscape .vg-venue-group.is-selected > tr > :last-child,
+#tab-book .vg-matrix .vg-group-headings .vg-venue-heading.is-selected,
+#tab-book .vg-matrix .vg-venue-court-active.vg-group-end { --vg-outline-end: 2px; }
+#tab-book .vg-matrix-landscape .vg-venue-group.is-selected > tr:first-child > th,
+#tab-book .vg-matrix .vg-group-headings .vg-venue-heading.is-selected {
+  --vg-outline-top: 2px;
+  --vg-outline-radius: 9px 9px 0 0;
+}
+#tab-book .vg-matrix-landscape .vg-venue-group.is-selected > tr:last-child > *,
+#tab-book .vg-matrix .vg-venue-court-active.vg-group-bottom { --vg-outline-bottom: 2px; }
+#tab-book .vg-matrix-landscape .vg-venue-group.is-selected > tr:last-child > :first-child,
+#tab-book .vg-matrix .vg-venue-court-active.vg-group-bottom.vg-group-start {
+  --vg-outline-radius: 0 0 0 9px;
+}
+#tab-book .vg-matrix-landscape .vg-venue-group.is-selected > tr:last-child > :last-child,
+#tab-book .vg-matrix .vg-venue-court-active.vg-group-bottom.vg-group-end {
+  --vg-outline-radius: 0 0 9px 0;
+}
+#tab-book .vg-matrix-landscape .vg-venue-group.is-selected > tr:last-child > :only-child,
+#tab-book .vg-matrix .vg-venue-court-active.vg-group-bottom.vg-group-start.vg-group-end {
+  --vg-outline-radius: 0 0 9px 9px;
+}
+#tab-book .vg-matrix .vg-venue-court-active.vg-group-start::after { inset-inline-start: -1px; }
+.vg-matrix-landscape .vg-reservation-short .vg-join-network,
+.vg-matrix-landscape .vg-price-full { display: none; }
+.vg-matrix-landscape .vg-price-compact { display: inline; }
+#tab-book .vg-matrix :is(.vg-cell, .vg-join, .vg-court-header):focus-visible { outline-offset: -2px; }
+#tab-book .vg-matrix-landscape[data-dense-timeline="true"] .vg-timeline-time :is(span, small) {
+  white-space: normal;
+}
+#tab-book .vg-matrix-landscape[data-dense-timeline="true"] .vg-timeline-time span { font-size: clamp(8px, .82cqi, 10px); }
+#tab-book .vg-matrix-landscape[data-dense-timeline="true"] .vg-timeline-time .vg-time-end { font-size: clamp(7px, .73cqi, 9px); }
+#tab-book .vg-matrix-landscape[data-dense-timeline="true"] .vg-slot-status { font-size: 8px; }
+
+@container (max-width: 1100px) {
+  #tab-book .vg-matrix-landscape .vg-court-header img { display: none; }
+  #tab-book .vg-matrix-landscape .vg-timeline-time :is(span, small) { white-space: normal; }
+}
+@media (max-width: 650px) {
+  #tab-book .vg-booking-section { padding: 11px 8px; margin-bottom: 12px; border-radius: 15px; }
+  #tab-book .vg-section-head { align-items: flex-start; flex-wrap: wrap; gap: 7px; margin-bottom: 9px; }
+  #tab-book .vg-date-host { flex: 1 1 100%; max-width: 100%; margin-inline: 0; }
+  #tab-book .vg-schedule-help { margin: 0 0 8px; font-size: .75rem; }
+  #tab-book .vg-legend { gap: 4px 7px; margin-bottom: 9px; }
+  #tab-book .vg-legend > span { font-size: .65rem; }
+  #tab-book .vg-venue { border-radius: 11px; }
+  #tab-book .vg-venue-photo { height: clamp(48px, 16vw, 90px); aspect-ratio: auto; }
+  #tab-book .vg-venue-copy { gap: 2px; padding: 6px 4px 2px; }
+  #tab-book .vg-venue-copy strong {
+    font-size: clamp(.67rem, 2.9vw, .92rem);
+    line-height: 1.18;
+    overflow-wrap: break-word;
+  }
+  #tab-book .vg-venue-copy > span,
+  #tab-book .vg-location-action > span:not([aria-hidden]) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: break-word;
+  }
+  #tab-book .vg-venue-copy > span,
+  #tab-book .vg-venue-meta { font-size: clamp(.6rem, 2.2vw, .74rem); line-height: 1.19; }
+  #tab-book .vg-venue-meta { padding: 1px 4px 5px; }
+  #tab-book .vg-location-action {
+    padding-block: 2px;
     gap: 3px;
-    padding: 3px;
-    font-size: clamp(9px, .9vw, 13px);
+    min-height: 32px;
   }
-  .vg-matrix-landscape .vg-reservation-range,
-  .vg-matrix-landscape .vg-reservation-fee { font-size: clamp(8px, .67vw, 10px); }
-  .vg-matrix-landscape .vg-reservation-short { padding-inline: 1px; }
-  .vg-matrix-landscape .vg-reservation-short .vg-reservation-range { display: none; }
-  .vg-matrix-landscape .vg-reservation-hosted_open_play strong {
+  #tab-book .vg-google-pin { width: 10px; height: 13px; }
+  #tab-book .vg-location-action > [aria-hidden] { display: none; }
+  #tab-book .vg-venue-badge {
+    font-size: .55rem;
+    inset: 3px 3px auto auto;
+    padding: 3px 4px;
+    border-radius: 5px;
+  }
+  #tab-book .vg-image-disclaimer { inset: auto auto 2px 2px; padding: 2px; font-size: .51rem; }
+  #tab-book .vg-venue-meta > .vg-venue-pricing { display: none; }
+  #tab-book .vg-rate-disclosure {
     display: block;
-    flex: none;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: clamp(9px, .84vw, 12px);
+    border-top: 1px solid var(--border);
+    padding-top: 3px;
   }
-  .vg-matrix-landscape .vg-reservation-meta {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    column-gap: 4px;
-    max-width: 100%;
+  #tab-book .vg-compact-rate { cursor: pointer; color: var(--text-primary); font-weight: 720; }
+  #tab-book .vg-rate-disclosure .vg-venue-pricing { border: 0; padding-top: 4px; gap: 3px; }
+  #tab-book .vg-rate-disclosure .vg-rate-period {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 3px;
+    border-radius: 5px;
   }
-  #tab-book .vg-matrix-landscape .vg-join {
-    min-height: 24px;
-    padding: 3px 5px;
-    border-radius: 6px;
-    font-size: clamp(8px, .7vw, 10px);
-    text-align: center;
-  }
-  .vg-matrix-landscape .vg-reservation-short .vg-join-network,
-  .vg-matrix-landscape .vg-price-full { display: none; }
-  .vg-matrix-landscape .vg-price-compact { display: inline; }
-  #tab-book .vg-matrix-landscape :is(.vg-cell, .vg-join):focus-visible { outline-offset: -2px; }
+  #tab-book .vg-rate-disclosure .vg-rate-period :is(small, b, em) { font-size: inherit; }
+  #tab-book .vg-rate-disclosure .vg-rate-period b { white-space: normal; }
 }
 @media(prefers-reduced-motion:reduce) {
   .vg-venue, button.vg-cell, button.vg-reservation { transition: none; }

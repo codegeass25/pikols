@@ -3,7 +3,7 @@
 
   const purposes = [
     ['just_playing', 'Just Playing', 'Reserve court time'],
-    ['hosted_open_play', 'Hosting an Open Play', 'List a session on Reclub'],
+    ['hosted_open_play', 'Hosting an Open Play', 'Share an external registration link'],
     ['private_event', 'Hosting an Event', 'Book a private gathering']
   ];
   const eventTypes = new Map([
@@ -13,16 +13,31 @@
   ]);
   const invoiceMoney = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 
-  function safeReclubURL(value) {
+  function safeEventRegistrationURL(value) {
     if (typeof value !== 'string') return '';
     const raw = value.trim();
-    if (raw.length > 500 || !/^https:\/\//i.test(raw) || /[\s\\]/u.test(raw)) return '';
+    if (raw.length > 500 || !/^https:\/\/[^/?#]+/i.test(raw) || /[\s\\\x00-\x1f\x7f]/u.test(raw) ||
+        raw.slice(8).split(/[/?#]/, 1)[0].includes('@')) return '';
     try {
       const url = new URL(raw);
-      if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
-      const supported = (url.hostname === 'reclub.co' && /^\/m\/[a-z0-9]{5,24}\/?$/i.test(url.pathname)) ||
-        (url.hostname === 'discover.reclub.co' && /^\/(?:[a-z]{2,3}(?:-[a-z]{2})?\/)?meet\/[a-z0-9]{5,24}\/?$/i.test(url.pathname));
-      return supported ? url.href : '';
+      if (url.protocol !== 'https:' || url.username || url.password || url.href.length > 500) return '';
+      const host = url.hostname.replace(/\.$/, '');
+      if (host.startsWith('[')) {
+        const [first, next] = host.slice(1, -1).split(':');
+        const second = next ? Number.parseInt(next, 16) : 0;
+        if (!/^[23][0-9a-f]{3}$/i.test(first) ||
+            (first === '2001' && (second < 0x200 || second === 0xdb8)) ||
+            first === '2002' || (first === '3fff' && second < 0x1000)) return '';
+      } else if (/^\d+(?:\.\d+){3}$/.test(host)) {
+        const [a, b, c] = host.split('.').map(Number);
+        if ([0, 10, 127].includes(a) || a >= 224 || (a === 100 && b >= 64 && b <= 127) ||
+            (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+            (a === 192 && (b === 168 || (b === 0 && [0, 2].includes(c)) || (b === 88 && c === 99))) ||
+            (a === 198 && ([18, 19].includes(b) || (b === 51 && c === 100))) ||
+            (a === 203 && b === 0 && c === 113)) return '';
+      } else if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(host) ||
+          /\.(?:localhost|local|internal|lan|home|corp|test|example|invalid|onion|alt|arpa)$/i.test(host)) return '';
+      return url.href;
     } catch (_) { return ''; }
   }
 
@@ -35,7 +50,7 @@
       a.court_id - b.court_id || a.start_time.localeCompare(b.start_time));
     return sorted.reduce((rows, slot) => {
       const last = rows[rows.length - 1];
-      if (last?.court_id === slot.court_id && last.booking_date === slot.booking_date && last.end_time === slot.start_time) {
+      if (last && last.court_id === slot.court_id && last.booking_date === slot.booking_date && last.end_time === slot.start_time) {
         last.end_time = slot.end_time;
       } else {
         rows.push({ ...slot });
@@ -66,9 +81,9 @@
       '<button type="button" data-purpose-player-step="1" aria-label="More players">+</button></div>' +
       '<span class="field-hint" id="pikol-purpose-player-limit"></span></div></div>' +
       '<div class="purpose-fields" data-purpose-panel="hosted_open_play" hidden>' +
-      '<h3>Open Play details</h3><p>Players register and pay the host on Reclub. PIKOL collects your court rental.</p>' +
+      '<h3>Open Play details</h3><p>Players register and pay the host through the linked event. PIKOL collects your court rental.</p>' +
       field('title', 'Open Play title', '<input FIELD class="input" type="text" maxlength="100" required>') +
-      field('reclub_url', 'Reclub event link', '<input FIELD class="input" type="url" maxlength="500" placeholder="https://reclub.co/m/…" required>') +
+      field('event_registration_url', 'Event Registration Link', '<input FIELD class="input" type="url" maxlength="500" placeholder="https://…" required>') +
       '<div class="purpose-pair">' + field('player_fee', 'Player fee, ₱ <small>Optional</small>', '<input FIELD class="input" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" placeholder="0.00">') +
       field('max_players', 'Max. players <small>Optional</small>', '<input FIELD class="input" type="number" inputmode="numeric" min="1" max="10000" step="1">') + '</div>' +
       field('description', 'Description <small>Optional</small>', '<textarea FIELD class="textarea" maxlength="500" rows="2"></textarea>') +
@@ -114,6 +129,7 @@
 
     controls.forEach(input => {
       if (input.type === 'radio') input.checked = input.value === (draft.booking_purpose || 'just_playing');
+      else if (input.name === 'event_registration_url') input.value = draft.event_registration_url ?? draft.reclub_url ?? '';
       else if (draft[input.name] != null) input.value = draft[input.name];
     });
     root.classList.add('purpose-modal-host');
@@ -157,8 +173,8 @@
 
     function read(report = false) {
       const choice = selection();
-      const link = form.elements.reclub_url;
-      link.setCustomValidity(link.value && !safeReclubURL(link.value.trim()) ? 'Enter a valid HTTPS Reclub event link.' : '');
+      const link = form.elements.event_registration_url;
+      link.setCustomValidity(link.value && !safeEventRegistrationURL(link.value) ? 'Enter a public HTTPS event registration link.' : '');
       for (const name of ['title', 'event_name']) {
         const input = form.elements[name];
         input.setCustomValidity(input.value && !text(name) ? 'Enter a name.' : '');
@@ -166,7 +182,7 @@
       const valid = report ? form.reportValidity() : controls.every(input => !input.willValidate || input.validity.valid);
       if (!valid) return null;
       if (choice === 'hosted_open_play') return { booking_purpose: choice, hosted_open_play: {
-        title: text('title'), reclub_url: safeReclubURL(link.value), player_fee: optionalNumber('player_fee'),
+        title: text('title'), event_registration_url: safeEventRegistrationURL(link.value), player_fee: optionalNumber('player_fee'),
         max_players: optionalNumber('max_players'), description: text('description')
       } };
       if (choice === 'private_event') return { booking_purpose: choice, private_event: {
@@ -179,7 +195,7 @@
     function preview() {
       previews.hidden = selection() !== 'hosted_open_play';
       if (previews.hidden) return;
-      const link = safeReclubURL(trimmed('reclub_url'));
+      const link = safeEventRegistrationURL(trimmed('event_registration_url'));
       const fee = optionalNumber('player_fee'), capacity = optionalNumber('max_players');
       const title = text('title'), description = text('description');
       const html = '<span class="purpose-preview-source">Hosted Open Play</span><strong class="purpose-preview-name">' + esc(title || 'Your Open Play title') + '</strong>' +
@@ -188,7 +204,7 @@
         (fee !== null && form.elements.player_fee.validity.valid ? '<p>' + money(fee) + ' per player</p>' : '') +
         (capacity && form.elements.max_players.validity.valid ? '<p>Host limit · ' + capacity + ' players</p>' : '') +
         (description ? '<p>' + esc(description) + '</p>' : '') +
-        (link ? '<a class="purpose-reclub" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Join on Reclub ↗</a>' : '<span class="purpose-reclub" aria-disabled="true">Join on Reclub ↗</span>');
+        (link ? '<a class="purpose-registration-link" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Join Open Play ↗</a>' : '<span class="purpose-registration-link" aria-disabled="true">Join Open Play ↗</span>');
       if (html !== previewHtml) { previewContent.innerHTML = html; previewHtml = html; }
     }
 
@@ -293,16 +309,16 @@
     const hosted = booking.hosted_open_play, event = booking.private_event;
     const row = (key, value) => value === null || value === undefined || value === '' ? '' :
       '<div class="summary-row"><dt>' + c.esc(key) + '</dt><dd>' + c.esc(value) + '</dd></div>';
-    const link = safeReclubURL(hosted?.reclub_url);
-    let action = link ? '<a class="btn btn-outline btn-sm" href="' + c.esc(link) + '" target="_blank" rel="noopener noreferrer">Open Reclub event ↗</a>' : '';
+    const link = safeEventRegistrationURL(hosted?.event_registration_url ?? hosted?.reclub_url);
+    let action = link ? '<a class="btn btn-outline btn-sm" href="' + c.esc(link) + '" target="_blank" rel="noopener noreferrer">External Event Registration ↗</a>' : '';
     if (booking.status === 'confirmed' && hosted?.needs_reconfirmation && hosted.schedule_token) {
       const upcoming = upcomingSlots(booking);
       const dates = new Set(upcoming.map(slot => slot.booking_date)).size;
-      if (dates === 1) action = '<p>Your court schedule changed. Update the Reclub event, then confirm the new schedule to republish the listing.</p><button type="button" class="btn btn-outline btn-sm" data-reconfirm-reclub="' + Number(booking.id) + '">Confirm Reclub schedule</button>';
-      if (dates > 1) action = '<p>The listing is paused because the updated court schedule spans several dates. A Reclub listing requires a single booking date.</p>';
+      if (dates === 1) action = '<p>Your court schedule changed. Update the external event, then confirm the new schedule to republish the listing.</p><button type="button" class="btn btn-outline btn-sm" data-reconfirm-open-play="' + Number(booking.id) + '">Confirm Event Schedule</button>';
+      if (dates > 1) action = '<p>The listing is paused because the updated court schedule spans several dates. A hosted listing requires a single booking date.</p>';
     }
     return '<section class="purpose-owned"><h3>' + label(booking.booking_purpose) + '</h3><dl class="summary-list">' +
-      (hosted ? row('Open Play title', hosted.title) + (hosted.player_fee != null ? row('Player fee on Reclub', c.money(hosted.player_fee)) : '') +
+      (hosted ? row('Open Play title', hosted.title) + (hosted.player_fee != null ? row('External player fee', c.money(hosted.player_fee)) : '') +
         row('Host limit', hosted.max_players) : '') +
       (event ? row('Event type', eventTypes.get(event.event_type)) + row('Event name', event.event_name) + row('Estimated guests', event.guest_count) +
         row('Special requests', event.special_requests) : '') + '</dl>' + action + '</section>';
@@ -314,28 +330,28 @@
     const upcoming = upcomingSlots(booking);
     if (new Set(upcoming.map(slot => slot.booking_date)).size !== 1) return;
     const dialog = c.modal({
-      title: 'Confirm the Reclub schedule',
-      body: '<p>Update your event in Reclub first, then confirm it reflects the court schedule below.</p><ul class="purpose-schedule purpose-confirm-schedule">' +
+      title: 'Confirm Event Schedule',
+      body: '<p>Update the event on your registration platform, then confirm that it matches the court schedule below.</p><ul class="purpose-schedule purpose-confirm-schedule">' +
         scheduleHtml(upcoming, c, true) + '</ul>' +
-        field('updated_reclub_url', 'Reclub event link', '<input FIELD class="input" type="url" maxlength="500" value="' + c.esc(hosted.reclub_url || '') + '" required>') +
-        '<label class="terms-check"><input type="checkbox" id="pikol-reclub-schedule-match"><span>The event on Reclub matches this schedule.</span></label>',
-      confirmText: 'Confirm schedule', initialFocus: '#pikol-purpose-updated_reclub_url',
+        field('updated_event_registration_url', 'Event Registration Link', '<input FIELD class="input" type="url" maxlength="500" value="' + c.esc(hosted.event_registration_url ?? hosted.reclub_url ?? '') + '" required>') +
+        '<label class="terms-check"><input type="checkbox" id="pikol-event-schedule-match"><span>The external event matches this schedule.</span></label>',
+      confirmText: 'Confirm schedule', initialFocus: '#pikol-purpose-updated_event_registration_url',
       onConfirm: async root => {
-        const link = root.querySelector('#pikol-purpose-updated_reclub_url');
-        const url = safeReclubURL(link.value.trim());
-        link.setCustomValidity(url ? '' : 'Enter a valid HTTPS Reclub event link.');
+        const link = root.querySelector('#pikol-purpose-updated_event_registration_url');
+        const url = safeEventRegistrationURL(link.value);
+        link.setCustomValidity(url ? '' : 'Enter a public HTTPS event registration link.');
         if (!link.reportValidity()) return false;
-        if (!root.querySelector('#pikol-reclub-schedule-match').checked) throw new Error('Confirm that Reclub matches the court schedule.');
+        if (!root.querySelector('#pikol-event-schedule-match').checked) throw new Error('Confirm that the external event matches the court schedule.');
         await c.api('/api/booking-groups/' + Number(booking.group_id) + '/hosted-open-play/schedule', {
-          method: 'PUT', body: { reclub_url: url, confirmed_schedule_token: hosted.schedule_token }
+          method: 'PUT', body: { event_registration_url: url, confirmed_schedule_token: hosted.schedule_token }
         });
         await c.loadBookings();
         c.refresh();
-        c.toast('Reclub schedule confirmed.', 'success');
+        c.toast('Event schedule confirmed.', 'success');
       }
     });
     dialog.host.classList.add('purpose-modal-host');
   }
 
-  global.PikolBookingPurpose = { checkoutHtml, mount, safeReclubURL, ranges, label, ownedDetails, reconcile };
+  global.PikolBookingPurpose = { checkoutHtml, mount, safeEventRegistrationURL, ranges, label, ownedDetails, reconcile };
 })(window);

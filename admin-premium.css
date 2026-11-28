@@ -1239,10 +1239,7 @@ body.admin-app .vg-booking-config-grid {
   grid-template-columns:repeat(2,minmax(0,1fr));
   gap:14px;
 }
-body.admin-app .vg-booking-config-smart {grid-column:1 / -1}
-body.admin-app .vg-booking-config-smart > .vg-booking-config-grid:first-of-type {
-  grid-template-columns:repeat(3,minmax(0,1fr));
-}
+body.admin-app .vg-booking-config-privacy {grid-column:1 / -1}
 body.admin-app .vg-booking-config fieldset {
   min-width:0;
   margin:0;
@@ -1268,7 +1265,7 @@ body.admin-app .vg-booking-switch {
 }
 body.admin-app .vg-booking-switch input {width:17px;height:17px;flex:none;accent-color:var(--brand-primary)}
 body.admin-app .vg-booking-config-dialog [data-config-status]:empty {display:none}
-body.admin-app :is(.vg-booking-config,#op-advanced,#op-contest-section,#op-preset-section,#op-preset-guide)[hidden] {display:none!important}
+body.admin-app .vg-booking-config[hidden] {display:none!important}
 body.admin-app .booking-purpose-tag {
   width:fit-content;
   padding:2px 7px;
@@ -1292,6 +1289,5 @@ body.admin-app .booking-purpose-tag[data-booking-purpose="private_event"] {
 }
 @media (max-width:650px) {
   body.admin-app .vg-booking-config-grid,
-  body.admin-app .vg-booking-config-smart > .vg-booking-config-grid:first-of-type {grid-template-columns:minmax(0,1fr)}
   body.admin-app .vg-booking-switch {min-height:44px}
 }

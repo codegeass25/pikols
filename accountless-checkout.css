@@ -1,0 +1,83 @@
+.checkout-fields {
+  display: grid;
+  gap: 12px;
+}
+
+.checkout-fields > p, .checkout-fields .field {
+  margin: 0;
+}
+
+.checkout-images {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.checkout-image {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border, #637083);
+  border-radius: 10px;
+}
+
+.checkout-image img {
+  max-width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+}
+
+.checkout-camera {
+  justify-self: start;
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+.checkout-camera:focus-visible {
+  outline: 2px solid var(--brand-accent, #83cc29);
+  outline-offset: 2px;
+}
+
+.checkout-privacy {
+  padding: 8px 0;
+}
+
+.checkout-privacy summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.checkout-accept {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.checkout-accept input {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+
+.checkout-tracking {
+  display: grid;
+  gap: 8px;
+}
+
+.checkout-tracking > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.checkout-tracking dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.player-app .bottom-nav-inner {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 600px) {
+  .checkout-images { grid-template-columns: minmax(0, 1fr); }
+}

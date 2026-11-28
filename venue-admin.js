@@ -31,8 +31,6 @@
         const file=d.querySelector('#v-photo')?.files[0];if(file){try{const raw=await readFile(file),data=await UI.optimize(raw,'venue');await api('/api/admin/venues/'+saved.id+'/image',{method:'POST',body:{data,mime:data.slice(5,data.indexOf(';'))}});}catch(error){toast('Venue saved but image upload failed. Retry from Venue Settings. '+error.message,'warning');}}});
     }
     async function openBookingConfiguration(initialVenue) {
-      const openPlay=global.PikolOpenPlay;
-      const smartChoices={presets:openPlay.names,stacking_methods:openPlay.methodNames,rotation_modes:openPlay.rotationNames};
       const option=(key,label)=>'<option value="'+esc(key)+'">'+esc(label)+'</option>';
       const check=(name,label,checked)=>'<label class="vg-booking-switch"><input type="checkbox" name="'+name+'"'+(checked?' checked':'')+'><span>'+esc(label)+'</span></label>';
       const select=(name,label,choices)=>'<label class="vg-field"><span>'+esc(label)+'</span><select class="select" name="'+name+'">'+choices+'</select></label>';
@@ -46,23 +44,7 @@
       const form=d.querySelector('form'), venue=d.querySelector('[name=venue_id]'), status=d.querySelector('[data-config-status]');
       let sequence=0;
       const input=name=>form.elements.namedItem(name);
-      function selectedOptions() {
-        return Object.fromEntries(Object.entries(smartChoices).map(([group,choices])=>[group,
-          Object.fromEntries(Object.keys(choices).map(key=>[key,input(group+'-'+key).checked]))]));
-      }
-      function syncDefault(selected) {
-        const presets=openPlay.venuePresetChoices(selectedOptions());
-        const control=input('default_preset');
-        control.replaceChildren(...(presets.length?presets.map(key=>new Option(openPlay.names[key],key)):
-          [new Option('No compatible preset','')]));
-        if(presets.includes(selected))control.value=selected;
-        control.disabled=!presets.length;
-      }
       function paint(config) {
-        const smart=config.smart_open_play;
-        const groups=[
-          ['presets','Open Play presets'],['stacking_methods','Paddle Stacking methods'],['rotation_modes','Court rotation modes']
-        ];
         form.innerHTML='<div class="vg-booking-config-grid"><fieldset><legend>Customer hosting</legend>'+
           check('customer_hosted_open_play','Allow customer-hosted Open Play',config.customer_hosted_open_play)+
           check('host_incentives','Enable host incentives',config.host_incentives)+
@@ -72,25 +54,13 @@
           check('private_event_fee_enabled','Enable a one-time private event fee',config.private_event_fee_enabled)+
           number('private_event_fee_amount','Private event fee (₱)',0,99999999.99,0.01,config.private_event_fee_amount)+
           description('private_event_fee_description','Fee description',config.private_event_fee_description)+
-          '</fieldset><fieldset class="vg-booking-config-smart"><legend>Smart Open Play</legend>'+
-          '<div class="vg-booking-config-grid">'+groups.map(([group,label])=>
-            '<fieldset><legend>'+esc(label)+'</legend>'+Object.entries(smartChoices[group]).map(([key,name])=>
-              check(group+'-'+key,name,smart[group][key])).join('')+'</fieldset>').join('')+'</div>'+
-          '<div class="vg-booking-config-grid vg-booking-config-defaults">'+
-          select('default_preset','Default preset','')+
-          number('default_counted_games','Default counted games per player',1,96,1,smart.default_counted_games)+
-          '</div><div class="vg-booking-config-grid">'+
-          check('show_preset_descriptions','Show preset descriptions',smart.show_preset_descriptions)+
-          check('show_advanced_settings','Show Advanced Settings',smart.show_advanced_settings)+
-          check('contest_mode_available','Allow Contest Mode',smart.contest_mode_available)+
-          '</div></fieldset><fieldset class="vg-booking-config-smart"><legend>Public booking privacy</legend>'+
+          '</fieldset><fieldset class="vg-booking-config-privacy"><legend>Public booking privacy</legend>'+
           select('customer_name_visibility','Customer name on public booking cards',
             option('hidden','Hide customer name')+option('first_name','Display first name only')+option('full_name','Display full name'))+
           '<p class="tiny muted">Enable public name display only when the venue’s privacy policy and customer notice allow it.</p>'+
           '</fieldset></div><div class="vg-dialog-actions"><button type="button" class="btn btn-outline" data-close-config>Close</button>'+
           '<button class="btn btn-primary" type="submit">Save configuration</button></div>';
         input('customer_name_visibility').value=config.customer_name_visibility;
-        syncDefault(smart.default_preset);
         form.querySelector('[data-close-config]').onclick=()=>d.close();
         form.hidden=false;
       }
@@ -109,9 +79,6 @@
         }
       }
       venue.onchange=loadConfiguration;
-      form.onchange=event=>{
-        if(event.target.type==='checkbox')syncDefault(input('default_preset').value);
-      };
       form.onsubmit=async event=>{
         event.preventDefault();
         const save=form.querySelector('[type=submit]');
@@ -122,13 +89,7 @@
           host_incentive_description:input('host_incentive_description').value,
           private_event_fee_amount:Number(input('private_event_fee_amount').value),
           private_event_fee_description:input('private_event_fee_description').value,
-          customer_name_visibility:input('customer_name_visibility').value,
-          smart_open_play:{
-            ...selectedOptions(),
-            ...checks(['show_preset_descriptions','show_advanced_settings','contest_mode_available']),
-            default_preset:input('default_preset').value||null,
-            default_counted_games:input('default_counted_games').valueAsNumber||null
-          }
+          customer_name_visibility:input('customer_name_visibility').value
         };
         save.disabled=venue.disabled=true;
         try {

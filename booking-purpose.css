@@ -326,7 +326,7 @@
   overflow-wrap: anywhere;
 }
 
-.purpose-reclub {
+.purpose-registration-link {
   display: inline-flex;
   width: fit-content;
   min-height: 42px;
@@ -340,7 +340,7 @@
   font-size: .81rem;
 }
 
-.purpose-reclub[aria-disabled="true"] { opacity: .7; }
+.purpose-registration-link[aria-disabled="true"] { opacity: .7; }
 
 .purpose-schedule {
   display: grid;

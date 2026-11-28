@@ -34,7 +34,7 @@ if (/Android/i.test(navigator.userAgent || '')) document.documentElement.classLi
 .admin-app .promo-image-actions .btn{white-space:normal}
 @media(max-width:620px){.admin-app .asset-card.booking-hero-asset{grid-template-columns:minmax(0,1fr)}.admin-app .booking-hero-asset .asset-preview{grid-column:1;grid-row:auto}.admin-app .booking-hero-asset .card-title,.admin-app .booking-hero-asset>p,.admin-app .booking-hero-asset>.input,.admin-app .booking-hero-asset>.row,.admin-app .booking-hero-asset .promo-preview-note{grid-column:1}.admin-app .court-promo-preview{max-height:250px}}
 </style>
-<link rel="stylesheet" href="admin-premium.css?v=120-venue-booking" />
+<link rel="stylesheet" href="admin-premium.css?v=127-accountless" />
 
 <style id="pikol-payments-staff-two-card-v1">
 /* Visual-only: fit both existing summary cards across the Payments row for non-ADMIN staff. */
@@ -88,11 +88,12 @@ body.admin-app.role-ready #view-app{visibility:visible}
 <link rel="stylesheet" href="client-upgrades.css?v=56-android-native-scroll">
 <script src="range-availability.js?v=56-android-native-scroll"></script>
 <link rel="stylesheet" href="tournament-premium.css?v=67" />
-<script src="tournament-premium.js?v=74-system-audit"></script>
+<script src="tournament-premium.js?v=127-accountless"></script>
 <script src="tournament-command.js?v=67"></script>
-<link rel="stylesheet" href="venue-booking.css?v=126-checkout-assets">
+<link rel="stylesheet" href="venue-booking.css?v=129-venue-highlight">
 <script src="venue-ui.js?v=120-venue-booking"></script>
-<script src="venue-admin.js?v=72-venue-booking"></script>
+<script src="booking-purpose.js?v=127-accountless"></script>
+<script src="venue-admin.js?v=127-accountless"></script>
 <link rel="stylesheet" href="mobile-fit.css?v=95-android-admin-global-scroll" />
 <link rel="stylesheet" href="universal-responsive.css?v=101-responsive-v2-rotation-20261015" />
 </head>
@@ -695,7 +696,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
 
         <form class="settings-section hidden mt-5" id="set-booking">
           <section class="vg-booking-settings-entry" aria-labelledby="vg-booking-settings-title">
-            <div><h2 class="section-title" id="vg-booking-settings-title">Venue Booking Configuration</h2><p class="tiny muted">Manage customer hosting, private event fees, Smart Open Play options, and public booking privacy for each venue.</p></div>
+            <div><h2 class="section-title" id="vg-booking-settings-title">Venue Booking Configuration</h2><p class="tiny muted">Manage customer hosting, private event fees, and public booking privacy for each venue.</p></div>
             <button class="btn btn-outline" type="button" id="vg-open-booking-settings">Configure venues</button>
           </section>
           <div id="venue-pricing-editor"></div>
@@ -993,12 +994,11 @@ body.admin-app.role-ready #view-app{visibility:visible}
 <div class="toast-host" id="toasts" role="status" aria-live="polite"></div>
 <div id="modal-root"></div>
 
-<link rel="stylesheet" href="openplay-smart.css?v=121-mobile-open-play">
-<script src="openplay-contest.js?v=120-venue-booking"></script>
-<script src="openplay-upgrades.js?v=119-openplay-groups-history-20261112"></script>
-<link rel="stylesheet" href="openplay-upgrades.css?v=119-openplay-groups-history-20261112">
+<script src="openplay-poster.js?v=accountless-1"></script>
+<script src="openplay-upgrades.js?v=accountless-1"></script>
+<link rel="stylesheet" href="openplay-upgrades.css?v=accountless-1">
 <link rel="stylesheet" href="counter-bookings.css?v=116-admin-upgrades">
-<script src="counter-bookings.js?v=116-admin-upgrades"></script>
+<script src="counter-bookings.js?v=127-accountless"></script>
 <script src="qr-lite.js?v=67"></script>
 <script src="qr-decoder.js?v=67"></script>
 <script src="promo-qr.js?v=107-official-logo-20261102"></script>
@@ -1353,14 +1353,65 @@ body.admin-app.role-ready #view-app{visibility:visible}
     return t.duplicate_warning ? '<div class="alert alert-warning"><strong>Possible duplicate</strong><br><span class="tiny">'+(t.reference_number?'Another historical payment may use the same reference or receipt.':'Possible duplicate receipt.')+' Inspect carefully before verifying.</span></div>' : '';
   }
 
+  var MEMBER_IDENTITY_LABELS = {
+    pending_verification:'Pending Verification',
+    verified:'Verified Member',
+    verified_member:'Verified Member',
+    admin_exception_approved:'Admin Exception Approved',
+    needs_correction:'Needs Correction',
+    suspended:'Suspended'
+  };
+  function txIdentityBlock(member, showFiles) {
+    if(!member)return '';
+    var status=MEMBER_IDENTITY_LABELS[member.status]||String(member.status||'').replace(/_/g,' ');
+    if(!member.review_required&&!showFiles)return '<div><span class="badge badge-approved">'+esc(status||'Previously approved')+'</span></div>';
+    return '<section class="section-shell" aria-label="Member identity verification"><h3 class="section-title">Member identity</h3>'+
+      '<p><span class="badge '+(member.previously_approved?'badge-approved':'badge-pending')+'">'+esc(status)+'</span> <strong>'+esc(member.complete?'Credentials complete':'Credentials incomplete')+'</strong></p>'+
+      '<dl class="counter-summary"><dt>Complete name</dt><dd>'+esc(member.full_name||'Missing')+'</dd>'+
+      '<dt>Email address</dt><dd>'+esc(member.email||'Missing')+'</dd><dt>Cellphone number</dt><dd>'+esc(member.mobile||'Missing')+(member.mobile_needs_correction?' <span class="badge badge-pending">Needs correction</span>':'')+'</dd></dl>'+
+      '<div class="grid cols-2">'+[['valid-id','Valid ID',member.has_valid_id],['profile-photo','Profile picture',member.has_profile_picture]].map(function(item){
+        return '<div><strong>'+item[1]+'</strong>'+(item[2]?'<div class="receipt-frame" data-tx-identity-image="'+item[0]+'" data-image-label="'+item[1]+'">Loading private image…</div>':'<p class="tiny muted">Missing</p>')+'</div>';
+      }).join('')+'</div></section>';
+  }
+  function txIdentityActions(member) {
+    if(!member?.review_required)return '';
+    return '<div class="field"><label class="label" for="tx-identity-reason">Reason for correction or exception</label><textarea class="textarea" id="tx-identity-reason" maxlength="500"></textarea></div>'+
+      (member.can_exception?'<details><summary>Approve with Admin Exception</summary><p class="tiny muted">Verify the payment amount and receipt before selecting an identity exception.</p>'+
+        '<div class="field"><label class="label" for="tx-identity-exception">Exception scope</label><select class="select" id="tx-identity-exception">'+
+        '<option value="">Choose an exception scope</option><option value="exception_transaction">Approve this transaction. Identity still needs correction.</option>'+
+        '<option value="exception_member">Approve this member permanently by exception.</option></select></div>'+
+        '<button class="btn btn-outline" type="button" data-tx-exception>Approve payment with exception</button></details>':'');
+  }
+  function txLoadIdentityImage(frame,endpoint,urls) {
+    var kind=frame.dataset.txIdentityImage,label=frame.dataset.imageLabel;
+    frame.textContent='Loading private image…';
+    fetch(API+endpoint+'/'+kind,{headers:{Authorization:'Bearer '+TOKEN},cache:'no-store'})
+      .then(function(response){if(!response.ok)throw new Error('Private image is unavailable.');return response.blob();})
+      .then(function(blob){
+        if(!frame.isConnected)return;
+        var url=URL.createObjectURL(blob),link=document.createElement('a'),image=document.createElement('img');
+        urls.push(url);link.href=url;link.target='_blank';link.rel='noopener noreferrer';image.src=url;image.alt=label;
+        link.append(image);frame.replaceChildren(link);
+      }).catch(function(){
+        if(!frame.isConnected)return;
+        var button=document.createElement('button');button.type='button';button.className='btn btn-outline btn-sm';
+        button.textContent='Retry '+label.toLowerCase();
+        button.onclick=function(){txLoadIdentityImage(frame,endpoint,urls);};
+        frame.replaceChildren(document.createTextNode('Private image could not load. '),button);
+      });
+  }
+
   function openTransactionModal(key, after) {
     if(String(key).startsWith('open_play_guest-'))return openGuestTransactionModal(Number(key.split('-').pop()),after);
     return api('/api/admin/transactions/'+encodeURIComponent(key)).then(function(t){
       var method=String(t.payment_method||'').toLowerCase(); var isCash=method==='cash'||String(t.payment_provider||'').toUpperCase()==='CASH';
       var closed=['verified','rejected','approved','cancelled','completed'].indexOf(String(t.status||'').toLowerCase())>=0;
-      var actions='';
+      var actions='',member=t.member_identity,reviewIdentity=!!member?.review_required,identityUrls=[];
+      var transactionEndpoint='/api/admin/transactions/'+encodeURIComponent(t.transaction_key),reviewInProgress=false;
       if(!closed && ['submitted','under_review'].indexOf(String(t.status||'').toLowerCase())>=0){
-        actions='<div class="action-panel review-actions"><strong>'+(isCash?'Cash collection':'Payment review')+'</strong><p class="tiny muted mt-2">'+(isCash?'Record only after cash is physically received.':'Compare the uploaded receipt with the actual receiving account transaction records before verifying.')+'</p><div class="field"><label class="label">Verification notes (required for ended-event financial settlement)</label><textarea class="textarea" id="tx-review-notes" maxlength="400"></textarea></div><div class="row wrap"><button class="btn btn-success" data-tx-verify>'+(isCash?'Mark cash paid':'Mark paid')+'</button><button class="btn btn-danger" data-tx-reject>Reject</button></div></div>';
+        actions='<div class="action-panel review-actions"><strong>'+(isCash?'Cash collection':'Payment review')+'</strong><p class="tiny muted mt-2">'+(isCash?'Record only after cash is physically received.':'Compare the uploaded receipt with the actual receiving account transaction records before verifying.')+'</p><div class="field"><label class="label" for="tx-review-notes">Verification notes (required for ended-event financial settlement)</label><textarea class="textarea" id="tx-review-notes" maxlength="400"></textarea></div>'+txIdentityActions(member)+'<div class="row wrap">'+
+          '<button class="btn btn-success" data-tx-verify'+(reviewIdentity&&!member.complete?' disabled':'')+'>'+(reviewIdentity?'Approve Payment and Verify Member':isCash?'Mark cash paid':'Mark paid')+'</button>'+
+          '<button class="btn btn-danger" data-tx-reject>Reject Payment</button>'+(reviewIdentity?'<button class="btn btn-outline" type="button" data-tx-correction>Request Credential Correction</button>':'')+'</div></div>';
       } else actions='<p class="tiny muted">Current status: '+esc(TX_STATUS_LABEL[t.unified_status]||t.unified_status)+'</p>';
       if(t.payment_channel==='counter'&&window.PikolCounter?.can(USER,t.booking_source)){
         actions+='<button type="button" class="btn btn-outline" data-counter-print="'+Number(t.source_id)+'">Print Payment Acknowledgment</button>';
@@ -1373,9 +1424,10 @@ body.admin-app.role-ready #view-app{visibility:visible}
       if(isAdmin() && String(t.status).toLowerCase()==='rejected_fraud'){
         actions+='<section class="payment-fraud-action mt-3"><div class="alert alert-warning"><strong>Fraud decision recorded</strong><p class="tiny">The original payment remains invalidated. An authorized appeal can restore account access without marking an invalid payment as paid.</p></div><button type="button" class="btn btn-outline" data-tx-fraud-appeal>Review / overturn account ban</button></section>';
       }
-      var history=(t.client_history||[]).slice(0,8).map(function(h){return '<tr><td>'+esc(h.transaction_key)+'</td><td>'+esc(TX_TYPE_LABEL[h.transaction_type]||h.transaction_type)+'</td><td class="num">'+esc(money(h.amount))+'</td><td>'+esc(h.status)+'</td><td class="tiny">'+esc(txStamp(h.created_at))+'</td></tr>';}).join('');
+      var history=member?'':(t.client_history||[]).slice(0,8).map(function(h){return '<tr><td>'+esc(h.transaction_key)+'</td><td>'+esc(TX_TYPE_LABEL[h.transaction_type]||h.transaction_type)+'</td><td class="num">'+esc(money(h.amount))+'</td><td>'+esc(h.status)+'</td><td class="tiny">'+esc(txStamp(h.created_at))+'</td></tr>';}).join('');
       var receiptUrl;
-      var host=modal({title:'Payment review · '+(TX_TYPE_LABEL[t.transaction_type]||t.transaction_type)+' '+t.transaction_key,wide:true,locked:true,cancelText:'Close',onClose:function(){if(receiptUrl)URL.revokeObjectURL(receiptUrl);},body:'<div class="grid cols-2 payment-review-grid"><div><div class="receipt-frame" id="tx-receipt"></div></div><div class="stack" style="gap:12px"><table class="data"><tbody><tr><td class="muted">Client</td><td>'+esc(t.client_name||'—')+'<div class="tiny muted">'+esc(t.client_email||'')+'</div></td></tr><tr><td class="muted">Item</td><td>'+esc(t.item_name||'—')+(t.division_name?' · '+esc(t.division_name):'')+'</td></tr><tr><td class="muted">Amount</td><td><strong>'+esc(money(t.amount_due))+'</strong></td></tr><tr><td class="muted">Method</td><td>'+esc(String(t.payment_method||'').toUpperCase())+'</td></tr>'+(t.reference_number?'<tr><td class="muted">Reference</td><td class="num">'+esc(t.reference_number)+'</td></tr>':'')+'<tr><td class="muted">Submitted</td><td>'+esc(txStamp(t.created_at))+'</td></tr><tr><td class="muted">Status</td><td>'+txBadge(TX_STATUS_LABEL[t.unified_status]||t.unified_status,TX_STATUS_CLASS[t.unified_status]||'badge-pending')+'</td></tr>'+(t.cancellation_source?'<tr><td class="muted">Related service</td><td>Cancelled by '+esc(t.cancellation_source==='venue'?'Management / Venue':'Player')+(t.cancellation_resolution?'<div class="tiny muted">Resolution: '+esc(t.cancellation_resolution==='credit'?'PIKOL Credit issued':t.cancellation_resolution)+'</div>':'')+(t.cancellation_reason?'<div class="tiny muted">'+esc(t.cancellation_reason)+'</div>':'')+'</td></tr>':'')+'</tbody></table>'+window.PikolVenueUI.segmentsHtml(t.booking_group,{humanTime,money})+txValidationBlock(t)+(history?'<details><summary class="tiny muted">Client payment history</summary><table class="data mt-2"><tbody>'+history+'</tbody></table></details>':'')+actions+'</div></div>'});
+      var host=modal({title:'Payment review · '+(TX_TYPE_LABEL[t.transaction_type]||t.transaction_type)+' '+t.transaction_key,wide:true,locked:true,cancelText:'Close',onClose:function(){if(receiptUrl)URL.revokeObjectURL(receiptUrl);identityUrls.forEach(url=>URL.revokeObjectURL(url));},body:'<div class="grid cols-2 payment-review-grid"><div><div class="receipt-frame" id="tx-receipt"></div></div><div class="stack" style="gap:12px"><table class="data"><tbody><tr><td class="muted">Client</td><td>'+esc(t.client_name||'—')+(!member?'<div class="tiny muted">'+esc(t.client_email||'')+'</div>':'')+'</td></tr><tr><td class="muted">Item</td><td>'+esc(t.item_name||'—')+(t.division_name?' · '+esc(t.division_name):'')+'</td></tr><tr><td class="muted">Amount</td><td><strong>'+esc(money(t.amount_due))+'</strong></td></tr><tr><td class="muted">Method</td><td>'+esc(String(t.payment_method||'').toUpperCase())+'</td></tr>'+(t.reference_number?'<tr><td class="muted">Reference</td><td class="num">'+esc(t.reference_number)+'</td></tr>':'')+'<tr><td class="muted">Submitted</td><td>'+esc(txStamp(t.created_at))+'</td></tr><tr><td class="muted">Status</td><td>'+txBadge(TX_STATUS_LABEL[t.unified_status]||t.unified_status,TX_STATUS_CLASS[t.unified_status]||'badge-pending')+'</td></tr>'+(t.cancellation_source?'<tr><td class="muted">Related service</td><td>Cancelled by '+esc(t.cancellation_source==='venue'?'Management / Venue':'Player')+(t.cancellation_resolution?'<div class="tiny muted">Resolution: '+esc(t.cancellation_resolution==='credit'?'PIKOL Credit issued':t.cancellation_resolution)+'</div>':'')+(t.cancellation_reason?'<div class="tiny muted">'+esc(t.cancellation_reason)+'</div>':'')+'</td></tr>':'')+'</tbody></table>'+window.PikolVenueUI.segmentsHtml(t.booking_group,{humanTime,money})+txValidationBlock(t)+txIdentityBlock(member,false)+(history?'<details><summary class="tiny muted">Client payment history</summary><table class="data mt-2"><tbody>'+history+'</tbody></table></details>':'')+actions+'</div></div>'});
+      $$('[data-tx-identity-image]',host).forEach(frame=>txLoadIdentityImage(frame,transactionEndpoint+'/identity',identityUrls));
       if(t.payment_channel==='counter')$('#tx-receipt',host).innerHTML='<div class="cash-receipt-placeholder"><strong>Counter payment</strong><small>Staff verification recorded in the ledger</small></div>';
       else if(isCash) $('#tx-receipt',host).innerHTML='<div class="cash-receipt-placeholder"><span>₱</span><strong>Cash</strong><small>No receipt upload required</small></div>';
       else if(t.has_receipt) txReceiptUrl(t.transaction_key).then(function(url){
@@ -1414,8 +1466,33 @@ body.admin-app.role-ready #view-app{visibility:visible}
             return api(endpoint,{method:'POST',body:{reason:reason.trim()}}).then(function(data){done(data.account_restored?'Account restored. Payment remains invalidated.':'Appeal recorded; other active bans remain.');});
           }).catch(function(err){toast(err.message,'error');}).finally(function(){busy(appeal,false);});return;
         }
-        var vf=ev.target.closest('[data-tx-verify]'); if(vf){busy(vf,true);api('/api/admin/transactions/'+encodeURIComponent(t.transaction_key)+'/verify',{method:'POST',body:{verification_notes:($('#tx-review-notes',host)||{}).value||'',settle_ended:t.transaction_type==='open_play'}}).then(function(){done(t.transaction_type==='booking'?'Payment verified. Booking confirmed automatically.':isCash?'Cash received and recorded.':'Payment marked paid.');}).catch(function(e){toast(e.message,'error');}).finally(function(){busy(vf,false);});return;}
-        var rj=ev.target.closest('[data-tx-reject]'); if(rj){var reason=prompt('Reason for rejection:','Reference/receipt could not be verified');if(!reason)return;busy(rj,true);api('/api/admin/transactions/'+encodeURIComponent(t.transaction_key)+'/reject',{method:'POST',body:{reason:reason,rejection_reason:reason}}).then(function(){done('Payment rejected.');}).catch(function(e){toast(e.message,'error');}).finally(function(){busy(rj,false);});}
+        var verify=ev.target.closest('[data-tx-verify],[data-tx-exception]');
+        var correction=ev.target.closest('[data-tx-correction]');
+        var reject=ev.target.closest('[data-tx-reject]');
+        var button=verify||correction||reject;
+        if(!button||button.disabled||reviewInProgress)return;
+        var identityReason=($('#tx-identity-reason',host)?.value||'').trim();
+        var identityAction=reviewIdentity?'verify':undefined;
+        var exception=verify?.hasAttribute('data-tx-exception');
+        if(exception){
+          identityAction=$('#tx-identity-exception',host).value;
+          if(!identityAction)return toast('Choose an exception scope.','warning');
+        }
+        if((correction||exception)&&!identityReason)return toast('Enter the reason for this decision.','warning');
+        var reason=reject?prompt('Reason for rejection:','Reference or receipt could not be verified'):'';
+        if(reject&&!reason?.trim())return;
+        var suffix=verify?'/verify':correction?'/identity/correction':'/reject';
+        var body=verify?{
+          verification_notes:$('#tx-review-notes',host)?.value||'',
+          settle_ended:t.transaction_type==='open_play',
+          identity_action:identityAction,
+          identity_reason:identityReason
+        }:correction?{reason:identityReason}:{reason:reason.trim(),rejection_reason:reason.trim()};
+        var feedback=correction?'Credential correction requested.':reject?'Payment rejected.':exception?'Payment approved with identity exception.':
+          reviewIdentity?'Payment approved and member verified.':isCash?'Cash received and recorded.':'Payment approved.';
+        reviewInProgress=true;busy(button,true);
+        api(transactionEndpoint+suffix,{method:'POST',body}).then(function(){done(feedback);})
+          .catch(function(error){toast(error.message,'error');}).finally(function(){reviewInProgress=false;busy(button,false);});
       });
     }).catch(function(e){toast(e.message,'error');});
   }
@@ -1757,7 +1834,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
     if(Array.isArray(USER?.staff_permissions))return USER.staff_permissions.includes(permission);
     // Accept the legacy profile shape during a rolling frontend update.
     var legacy={booking_manager:['view_bookings','view_income'],venue_in_charge:['view_bookings'],
-      event_manager:['manage_open_play','manage_tournament','manage_live_queue','verify_event_payments']};
+      event_manager:['manage_open_play','manage_tournament','verify_event_payments']};
     return (legacy[staffRole()]||[]).includes(permission);
   }
   function staffRole(){return USER&&USER.role||'';}
@@ -1767,7 +1844,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
     if(staffCan('view_bookings')||staffCan('walkin')||staffCan('extend'))pages.push('bookings');
     if(staffCan('view_income')&&!pages.includes('bookings'))pages.push('dashboard');
     if(staffCan('verify_counter_payments')||staffCan('verify_event_payments'))pages.push('payments');
-    if(staffCan('manage_open_play')||staffCan('manage_live_queue'))pages.push('openplay');
+    if(staffCan('manage_open_play'))pages.push('openplay');
     if(staffCan('manage_tournament'))pages.push('tournaments');
     if(pages.includes('openplay')||pages.includes('tournaments'))pages.push('events');
     if(staffCan('view_reports'))pages.push('reports');
@@ -2688,18 +2765,13 @@ body.admin-app.role-ready #view-app{visibility:visible}
     var balance = ['cancelled','rejected'].includes(b.status) ? '—' : money(Math.max(0, Number(b.amount||0) - Number(b.credit_used||0) - paid));
     var actions=bookingActions(b);
     var eventFee=Number(b.private_event_fee)||0, purposeDetails=[];
-    var hosted=b.hosted_open_play, privateEvent=b.private_event, reclubLink='';
+    var hosted=b.hosted_open_play, privateEvent=b.private_event, registrationLink='';
     if(hosted){
       purposeDetails.push(['Open Play title',hosted.title],['Declared player fee',hosted.player_fee==null?'—':money(hosted.player_fee)],
         ['Declared capacity',hosted.max_players],['Public description',hosted.description]);
-      if(hosted.needs_reconfirmation)purposeDetails.push(['Reclub schedule','Waiting for the host to reconfirm the event link and schedule.']);
-      try {
-        var url=new URL(hosted.reclub_url);
-        if(url.protocol==='https:' && !url.port && !url.username && !url.password &&
-          ['reclub.co','discover.reclub.co'].includes(url.hostname)){
-          reclubLink='<a class="btn btn-outline btn-sm" href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">View Reclub event</a>';
-        }
-      }catch(_){}
+      if(hosted.needs_reconfirmation)purposeDetails.push(['Event schedule','Waiting for the host to reconfirm the event link and schedule.']);
+      var url=window.PikolBookingPurpose.safeEventRegistrationURL(hosted.event_registration_url ?? hosted.reclub_url);
+      if(url)registrationLink='<a class="btn btn-outline btn-sm" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">External Event Registration</a>';
     }
     if(privateEvent)purposeDetails.push(['Event type',privateEventLabels[privateEvent.event_type]],['Event name',privateEvent.event_name],
       ['Estimated guests',privateEvent.guest_count],['Special requests',privateEvent.special_requests]);
@@ -2711,7 +2783,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
         ['Court amount',money(Number(b.amount||0)-eventFee)],
         ...(eventFee?[['Private event fee',money(eventFee)],['Fee description',b.private_event_fee_description],['Booking total',money(b.amount)]]:[]),
         ['PIKOL Credit used',Number(b.credit_used||0)>0?money(b.credit_used):'—'],['Balance due',balance]])) +
-      (purposeDetails.length?section('calendar', bookingPurposeLabel(b), rows(purposeDetails)+reclubLink):'') +
+      (purposeDetails.length?section('calendar', bookingPurposeLabel(b), rows(purposeDetails)+registrationLink):'') +
       section('user', 'Customer information', rows([['Customer',b.player_name],['Type',b.customer_type==='guest'?'Guest (No Account)':'Registered Player'],['Email',b.player_email],['Contact',b.player_mobile || '—'],['Players',b.players]])) +
       section('calendar', 'Schedule details', rows([['Date',humanDate(b.booking_date)],['Time',window.PikolVenueUI.timeLabel(b,{humanTime})],...(b.extension_of_reference?[['Extends booking',b.extension_of_reference]]:[])])) +
       section('payments', 'Payment information', rows([['Method',String(b.payment_method || '—').toUpperCase()],['Payment status',String(b.payment_record_status || b.payment_status || 'none').replace(/_/g,' ')],['Payment amount',b.payment_amount == null ? '—' : money(b.payment_amount)]])) +
@@ -3457,12 +3529,89 @@ body.admin-app.role-ready #view-app{visibility:visible}
         var actions=!isAdmin()||p.status==='banned'?'':openMismatch?'<span class="tiny muted">Identity correction open</span>':
           '<button class="btn btn-outline btn-sm" data-player-status="'+p.id+'" data-to="'+
           (p.status==='active'?'suspended':'active')+'">'+(p.status==='active'?'Suspend':'Reactivate')+'</button>';
-        return '<tr><td>' + adminPerson(p.full_name, '', p.profile_photo_url, p.id) + '</td><td>' + esc(p.email) + '</td><td class="num">' + esc(p.mobile || '—') +
+        if(isAdmin())actions+='<button type="button" class="btn btn-outline btn-sm" data-member-identity="'+Number(p.id)+'">Member identity</button>';
+        return '<tr><td>' + adminPerson(p.full_name, '', '', p.id) + '</td><td>' + esc(p.email) + '</td><td class="num">' + esc(p.mobile || '—') +
+          (p.mobile_needs_correction ? '<div><button type="button" class="btn btn-outline btn-sm" data-player-mobile="'+p.id+'">Correct cellphone</button></div>' : '') +
           '</td><td class="num">' + p.booking_count + '</td><td>' + badge(p.status) + '</td><td>'+actions+'</td></tr>';
       }).join('') : '<tr><td colspan="6"><div class="empty"><strong>No players</strong>Registered players appear here.</div></td></tr>';
     }).catch(function (e) { toast(e.message, 'error'); });
   }
+  document.addEventListener('click',function(event){
+    var button=event.target.closest('[data-member-identity]');
+    if(!button||button.disabled||!isAdmin())return;
+    var endpoint='/api/admin/members/'+Number(button.dataset.memberIdentity)+'/identity';
+    busy(button,true);
+    api(endpoint).then(function(member){
+      var urls=[];
+      var host=modal({
+        title:'Member identity',wide:true,confirmText:'Require credential correction',
+        onClose:function(){urls.forEach(url=>URL.revokeObjectURL(url));},
+        body:txIdentityBlock(member,true)+
+          (member.reviewed_at?'<p class="tiny muted">Last decision '+esc(txStamp(member.reviewed_at))+'</p>':'')+
+          (member.review_reason?'<p class="tiny muted">'+esc(member.review_reason)+'</p>':'')+
+          '<div class="field"><label class="label" for="member-correction-reason">Reason for identity decision</label><textarea class="textarea" id="member-correction-reason" maxlength="500"></textarea></div>'+
+          (member.review_required&&member.status!=='suspended'?'<div class="stack">'+
+            (member.complete?'<button class="btn btn-success" type="button" data-member-verify>Verify member identity</button>':'')+
+            '<details><summary>Enter a correction received by Management</summary>'+
+            '<p class="tiny muted">Fill only the fields that need correction. Review the new credentials before verifying this member.</p>'+
+            '<div class="field"><label class="label" for="member-edit-name">Complete name</label><input class="input" id="member-edit-name" maxlength="120"></div>'+
+            '<div class="field"><label class="label" for="member-edit-phone">Cellphone number</label><input class="input" id="member-edit-phone" type="tel" maxlength="64"></div>'+
+            '<div class="field"><label class="label" for="member-edit-id">Valid ID</label><input class="input" id="member-edit-id" type="file" accept="image/jpeg,image/png,image/webp"></div>'+
+            '<div class="field"><label class="label" for="member-edit-photo">Profile picture</label><input class="input" id="member-edit-photo" type="file" accept="image/jpeg,image/png,image/webp"></div>'+
+            '<button class="btn btn-outline" type="button" data-member-save-credentials>Save corrected credentials</button></details></div>':''),
+        onConfirm:function(){
+          var reason=$('#member-correction-reason',host).value.trim();
+          if(!reason)throw new Error('Enter a reason for requiring re-verification.');
+          return api(endpoint+'/correction',{method:'POST',body:{reason}}).then(function(){
+            toast('Credential correction requested.','success');loadPlayers();
+          });
+        }
+      });
+      $$('[data-tx-identity-image]',host).forEach(frame=>txLoadIdentityImage(frame,endpoint,urls));
+      host.addEventListener('click',async function(event){
+        var save=event.target.closest('[data-member-save-credentials]'),verify=event.target.closest('[data-member-verify]');
+        var action=save||verify;
+        if(!action||action.disabled)return;
+        var reason=$('#member-correction-reason',host).value.trim();
+        if(!reason)return toast('Enter the reason for this decision.','warning');
+        busy(action,true);
+        try {
+          var body={reason};
+          if(save){
+            var fullName=$('#member-edit-name',host).value.trim(),mobile=$('#member-edit-phone',host).value.trim();
+            if(fullName)body.full_name=fullName;
+            if(mobile)body.mobile=mobile;
+            var attachments=[['valid_id',$('#member-edit-id',host).files[0]],['profile_picture',$('#member-edit-photo',host).files[0]]];
+            await Promise.all(attachments.map(async function([kind,file]){
+              if(!file)return;
+              if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw new Error('Choose JPEG, PNG or WebP images up to 12 MB.');
+              var data=await fileAsDataUrl(file);
+              body[kind]={data:data.split(',')[1],mime:file.type};
+            }));
+          }
+          await api(endpoint+(save?'/credentials':'/verify'),{method:save?'PUT':'POST',body});
+          toast(save?'Credentials saved for verification.':'Member identity verified.','success');
+          host.remove();loadPlayers();
+        } catch(error) { toast(error.message,'error'); }
+        finally { busy(action,false); }
+      });
+    }).catch(function(error){toast(error.message,'error');}).finally(function(){busy(button,false);});
+  });
   document.addEventListener('click', function (e) {
+    var mobileButton=e.target.closest('[data-player-mobile]');
+    if(mobileButton&&isAdmin()){
+      var player=PLAYERS.find(function(p){return Number(p.id)===Number(mobileButton.dataset.playerMobile);});
+      if(!player)return;
+      var mobileModal=modal({title:'Correct cellphone number',confirmText:'Save cellphone number',
+        body:'<label class="label" for="correct-player-mobile">Cellphone number</label><input class="input" id="correct-player-mobile" type="tel" autocomplete="tel" maxlength="64" placeholder="0910 115 3351" required>',
+        onConfirm:function(){
+          var input=$('#correct-player-mobile',mobileModal);
+          if(!input.reportValidity())return false;
+          return api('/api/admin/players/'+player.id+'/mobile',{method:'PUT',body:{mobile:input.value}})
+            .then(function(){toast('Cellphone number corrected.','success');return loadPlayers();});
+        }});
+      return;
+    }
     var b=e.target.closest('[data-player-status]');if(!b||!isAdmin())return;
     var suspending=b.dataset.to==='suspended';
     var host=modal({title:suspending?'Suspend player account':'Reactivate player account',
@@ -3526,7 +3675,9 @@ body.admin-app.role-ready #view-app{visibility:visible}
       $('#notifications-body').innerHTML = rows.length ? rows.map(function (n) {
         return '<tr><td class="tiny">' + esc(stamp(n.created_at)) + '</td><td>' + badge(n.channel === 'email' ? 'info' : 'completed').replace(/>(Info|Completed)</, '>' + n.channel.toUpperCase() + '<') +
           '</td><td>' + esc(n.type.replace(/_/g, ' ')) + '</td><td class="tiny">' + esc(n.recipient) + '</td><td class="num tiny">' +
-          esc(n.reference || '—') + '</td><td>' + badge(n.status) + (n.error ? '<div class="tiny" style="color:var(--danger)">' + esc(n.error.slice(0, 90)) + '</div>' : '') +
+          esc(n.reference || '—') + '</td><td>' + badge(n.channel==='sms'&&n.status==='sent'?'accepted':n.status) +
+          (n.provider_delivery_state ? '<div class="tiny muted">Gateway: '+esc(n.provider_delivery_state)+'</div>' : '') +
+          (n.error ? '<div class="tiny" style="color:var(--danger)">' + esc(n.error.slice(0, 90)) + '</div>' : '') +
           '</td><td>' + (n.status === 'failed' ? '<button class="btn btn-outline btn-sm" data-resend="' + n.id + '">Resend</button>' : '') + '</td></tr>';
       }).join('') : '<tr><td colspan="7"><div class="empty"><strong>No notifications</strong>Sent emails and SMS are logged here.</div></td></tr>';
     }).catch(function (e) { toast(e.message, 'error'); });
@@ -3577,7 +3728,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
           '</td><td class="tiny">' + esc(n.recipient) + '</td><td class="num tiny">' + esc(String(n.attempts)) +
           '</td><td>' + badge(n.status) + (n.last_error ? '<div class="tiny" style="color:var(--danger)">' + esc(String(n.last_error).slice(0, 90)) + '</div>' : '') +
           '</td><td><div class="row">' +
-          (n.status === 'sent' ? '' : '<button class="btn btn-outline btn-sm" data-nqretry="' + n.id + '">Send now</button>') +
+          (n.status === 'sent' || n.last_error==='Smart Open Play was retired.' ? '' : '<button class="btn btn-outline btn-sm" data-nqretry="' + n.id + '">Send now</button>') +
           (n.status === 'pending' ? '<button class="btn btn-ghost btn-sm" data-nqcancel="' + n.id + '">Cancel</button>' : '') +
           '</div></td></tr>';
       }).join('') : '<tr><td colspan="7"><div class="empty"><strong>Nothing queued</strong>Scheduled reminders and retries appear here.</div></td></tr>';
@@ -3847,172 +3998,139 @@ body.admin-app.role-ready #view-app{visibility:visible}
   });
 
   /* --------------------------------- open play -------------------------------- */
-  function op3Opts(rows,current){return rows.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===String(current)?' selected':'')+'>'+x[1]+'</option>';}).join('');}
   function openPlayForm(e) {
-    e = e || {};
-    // Admin's natural booking sequence: date -> venue -> courts -> available time.
-    // IDs and API payload remain unchanged; the existing venue/range binders are reused.
-    return '<section class="op-create-schedule" aria-label="Open Play schedule">' +
-      '<div class="field"><label class="label" for="op-date">1. Event Date *</label><input class="input" id="op-date" type="date" value="' + esc(e.event_date || '') + '" /></div>' +
-      multiCourtField('op-court', e) +
-      '<div class="field op-time-frame"><span class="label">4. Available Time Frame *</span>' +
-      '<p class="op-time-hint" id="op-time-hint" aria-live="polite">Select a date, venue, and court(s) to view available time slots.</p>' +
-      '<div class="grid cols-2 op-time-grid">' +
-      '<div class="field"><label class="label" for="op-start">Start Time</label><input class="input" id="op-start" type="time" value="' + esc(e.start_time || '') + '" /></div>' +
-      '<div class="field"><label class="label" for="op-end">End Time</label><input class="input" id="op-end" type="time" value="' + esc(e.end_time || '') + '" /></div>' +
-      '</div>' +
-      '<div class="op-schedule-preview"><span class="op3-label">Court schedule for the selected date</span>' +
-      '<div id="op-availability" class="slot-availability"><span class="tiny muted">Choose a date and court to load the schedule.</span></div></div></div>' +
-      '</section>' +
-      '<p id="op-venue-config-status" class="op3-small" role="status" hidden></p>' +
-      '<section class="op-preset-section" id="op-preset-section" aria-label="Open Play gameplay configuration">' +
-      '<div class="field"><label class="label" for="op-preset">5. Open Play Preset *</label>' +
-      '<p class="op3-small" id="op-preset-help">Choose a preset to automatically configure matching, partners, and court rotation.</p>' +
-      '<select class="input" id="op-preset">'+PikolOpenPlay.options(e)+'</select></div>' +
-      PikolOpenPlay.paddleSettings(e) +
-      '<div class="op-preset-guide" id="op-preset-guide" role="region" aria-label="Selected Open Play preset details" aria-live="polite"></div>' +
-      '</section>' +
-      PikolOpenPlay.settings(e) +
-      '<section class="op-event-details" aria-label="Open Play event details">' +
-      '<div class="op-form-section-label">Event details &amp; poster</div>' +
-      '<div class="grid cols-2 op-event-details-grid">' +
-      '<div class="field"><label class="label" for="op-title">Event title</label><input class="input" id="op-title" maxlength="140" value="' + esc(e.title || '') + '" /></div>' +
-      '<div class="field"><label class="label" for="op-fee">Entrance fee</label><input class="input" id="op-fee" inputmode="decimal" value="' + esc(String(e.entrance_fee == null ? '' : e.entrance_fee)) + '" /></div>' +
-      '<div class="field"><label class="label" for="op-capacity">Maximum Players</label><input class="input" id="op-capacity" type="number" inputmode="numeric" min="1" max="200" step="1" value="'+(Number(e.capacity)||20)+'" aria-describedby="op-capacity-preview" />'+
-      '<p class="op3-small" id="op-capacity-preview" aria-live="polite"></p><p class="op3-alert" id="op-capacity-warning" role="status" hidden></p></div>' +
-      '</div>' +
-      '<div class="field"><div class="label">Player check-in</div>' +
-      '<label class="op3-chip"><input type="checkbox" id="op-checkin-qr-required" aria-describedby="op-checkin-qr-help"'+(Number(e.checkin_qr_required??1)===0?'':' checked')+'> Require venue QR check-in</label>' +
-      '<p class="op3-small" id="op-checkin-qr-help">Players use the venue’s 6-digit attendance code. Turn this off to give confirmed players a single Check in button on the event day.</p></div>' +
-      '<div class="field"><label class="label" for="op-description">Description</label><textarea class="textarea" id="op-description" maxlength="2000">' + esc(e.description || '') + '</textarea></div>' +
-      '<div class="field"><label class="label" for="op-poster">Poster image URL</label>' +
-      '<input class="input" id="op-poster" maxlength="400" value="' + esc(e.poster_url || '') + '" placeholder="Automatically filled when you upload a poster" />' +
-      '<p class="op3-small">Upload a poster to automatically fill this URL, or paste an existing image URL.</p>' +
-      '<button class="btn btn-outline btn-sm mt-4" type="button" id="op-poster-upload">Upload poster</button>' +
-      '<input type="file" id="op-poster-file" accept="image/png,image/jpeg,image/webp" class="hidden" /> '+
-      '<button class="btn btn-outline btn-sm mt-4" type="button" id="op-poster-generate">Generate event poster</button></div>' +
-      '</section>' +
-      '<details class="op3-settings" id="op-advanced"><summary>Advanced Settings — Optional</summary>'+
-      '<div class="op3-label">Allowed official divisions</div>'+['Beginner','Novice Low','Novice High','Intermediate','Expert'].map(function(n){return '<label class="op3-chip"><input type="checkbox" data-op-division="'+n+'" '+((Array.isArray(e.allowed_divisions)?e.allowed_divisions:String(e.allowed_divisions||'Beginner|Novice Low|Novice High|Intermediate|Expert').split('|')).indexOf(n)>=0?'checked':'')+'>'+n+'</label>';}).join('')+
-      '<div class="op3-grid">'+
-      '<div><label class="op3-label" for="op-playing-mode">Playing Mode</label><select class="op3-select" id="op-playing-mode">'+op3Opts([['division','Division-Based'],['mix','Open Mix']],e.playing_mode||'division')+'</select></div>'+
-      '<div><label class="op3-label" for="op-division-matching">Division Matching</label><select class="op3-select" id="op-division-matching">'+op3Opts([['strict','Same Division Only'],['adjacent','Same/Adjacent Divisions'],['flexible','Flexible (up to 2 levels)']],e.division_matching||'adjacent')+'</select></div>'+
-      '<div><label class="op3-label" for="op-reg-mode">Registration Mode</label><select class="op3-select" id="op-reg-mode">'+op3Opts([['both','Individual + Fixed Pair'],['individual','Individual Only'],['pair','Fixed Pair Only']],e.registration_mode||'both')+'</select></div>'+
-      '<div><label class="op3-label" for="op-pair-div">Fixed Partner Divisions</label><select class="op3-select" id="op-pair-div">'+op3Opts([['approval','Host Approval for Large Gaps'],['same','Same Division Only'],['adjacent','Same/Adjacent Divisions'],['any','Any Eligible Divisions']],e.pair_divisions||'approval')+'</select></div>'+
-      '<div><label class="op3-label" for="op-rotation">Court Rotation</label><select class="op3-select" id="op-rotation">'+op3Opts(Object.entries(PikolOpenPlay.rotationNames),e.rotation_mode||'fair')+'</select></div>'+
-      '<div><label class="op3-label" for="op-warmup">Advance Warm-up Alert</label><select class="op3-select" id="op-warmup">'+op3Opts([['0','Disabled'],['1','One game ahead'],['2','Two games ahead']],String(e.warmup_games??1))+'</select></div>'+
-      '<div><label class="op3-label" for="op-grace">Court Call Grace</label><select class="op3-select" id="op-grace">'+op3Opts([['2','2 minutes'],['3','3 minutes'],['5','5 minutes']],String(e.call_grace_minutes??3))+'</select></div>'+
-      '<div><label class="op3-label" for="op-auto-dispatch">Next Court Dispatch</label><select class="op3-select" id="op-auto-dispatch">'+op3Opts([['1','Automatic when ready'],['0','Host assigns manually']],String(e.auto_dispatch??1))+'</select></div>'+
-      '</div><p class="op3-small">Official DIVISION only. Verified star ratings stay exclusively with existing promotion/demotion logic.</p></details>';
+    e=e||{};
+    return '<section class="op-create-schedule" aria-label="Open Play schedule">'+
+      '<div class="field"><label class="label" for="op-date">1. Event date</label><input class="input" id="op-date" type="date" value="'+esc(e.event_date||'')+'"></div>'+
+      multiCourtField('op-court',e)+
+      '<div class="field op-time-frame"><span class="label">4. Event time</span>'+
+      '<p class="op-time-hint" id="op-time-hint" aria-live="polite"></p>'+
+      '<div class="grid cols-2 op-time-grid">'+
+      '<div class="field"><label class="label" for="op-start">Start time</label><input class="input" id="op-start" type="time" value="'+esc(e.start_time||'')+'"></div>'+
+      '<div class="field"><label class="label" for="op-end">End time</label><input class="input" id="op-end" type="time" value="'+esc(e.end_time||'')+'"></div></div>'+
+      '<div id="op-availability" class="slot-availability"></div></div></section>'+
+      '<div class="grid cols-2 op-event-details-grid">'+
+      '<div class="field"><label class="label" for="op-title">Event title</label><input class="input" id="op-title" maxlength="140" value="'+esc(e.title||'')+'"></div>'+
+      '<div class="field"><label class="label" for="op-fee">Registration fee per player</label><input class="input" id="op-fee" type="number" min="0" step=".01" inputmode="decimal" value="'+esc(String(e.entrance_fee??0))+'"></div>'+
+      '<div class="field"><label class="label" for="op-capacity">Maximum players</label><input class="input" id="op-capacity" type="number" min="1" max="'+Math.max(200,Number(e.capacity)||0)+'" step="1" value="'+(Number(e.capacity)||20)+'"></div></div>'+
+      '<div class="field"><label class="label" for="op-description">Description</label><textarea class="textarea" id="op-description" maxlength="2000">'+esc(e.description||'')+'</textarea></div>'+
+      '<div class="field"><label class="label" for="op-rules">House rules</label><textarea class="textarea" id="op-rules" maxlength="3000">'+esc(e.house_rules||'')+'</textarea></div>'+
+      '<div class="field"><label class="label" for="op-poster">Poster image URL</label><input class="input" id="op-poster" maxlength="400" value="'+esc(e.poster_url||'')+'">'+
+      '<div class="op-poster-preview" data-op-poster-preview></div>'+
+      '<button class="btn btn-outline btn-sm" type="button" id="op-poster-upload">Upload poster</button> '+
+      '<input type="file" id="op-poster-file" accept="image/png,image/jpeg,image/webp" class="hidden">'+
+      '<button class="btn btn-outline btn-sm" type="button" id="op-poster-generate">Generate event poster</button></div>';
   }
 
-  /* Renders the availability of the selected court/date inside the Open Play
-     form and lets the admin click an AVAILABLE slot to fill the times. */
-  function wireOpenPlayAvailability(host,currentId){
+  function wireOpenPlayAvailability(host,currentId) {
     var date=$('#op-date',host),venue=$('#op-venue',host),courts=$('#op-court',host),hint=$('#op-time-hint',host);
+    var selectAll=$('[data-select-all-courts="op-court"]',host);
     function updateTimeHint(){
       var count=selectedCourts(host,'op-court').length;
-      hint.textContent=!date.value?'Select an event date first to check court availability.':
-        !venue.value?'Select a venue to view its courts.':
-        !count?'Select at least one court to view available start/end times.':
-        'Select a continuously available time range for '+(count===1?'the selected court.':'all '+count+' selected courts.');
+      venue.disabled=!date.value;
+      selectAll.disabled=!date.value||!venue.value;
+      courts.inert=!date.value||!venue.value;
+      hint.textContent=!date.value?'Choose a date to check court availability.':
+        !venue.value?'Choose a venue to view its courts.':
+        !count?'Choose at least one court to view available times.':
+        'Select a time range available on all selected courts.';
     }
     [date,venue,courts].forEach(function(el){el.addEventListener('change',updateTimeHint);});
     updateTimeHint();
     return wireEventRange(host,'op','open_play',currentId);
   }
-  function readOpenPlayForm(host,validate=true) {
-    var paddle=PikolOpenPlay.readPaddle(host,validate),contest=PikolOpenPlay.read(host,validate);
-    return {
-      ...paddle,
-      title: $('#op-title', host).value, entrance_fee: $('#op-fee', host).value || 0,
-      checkin_qr_required: Number($('#op-checkin-qr-required',host).checked),
-      event_date: $('#op-date', host).value, start_time: $('#op-start', host).value, end_time: $('#op-end', host).value,
-      contest:contest, capacity:PikolOpenPlay.readCapacity(host,validate),
-      venue_id:Number($('#op-venue',host).value), court_ids: selectedCourts(host,'op-court'),
-      description: $('#op-description', host).value, poster_url: $('#op-poster', host).value,
-      allowed_divisions:$$('[data-op-division]:checked',host).map(function(x){return x.dataset.opDivision;}),
-      playing_mode:$('#op-playing-mode',host).value,division_matching:$('#op-division-matching',host).value,
-      registration_mode:$('#op-reg-mode',host).value,pair_divisions:$('#op-pair-div',host).value,
-      rotation_mode:$('#op-rotation',host).value,warmup_games:Number($('#op-warmup',host).value),call_grace_minutes:Number($('#op-grace',host).value),auto_dispatch:Number($('#op-auto-dispatch',host).value)
+
+  function readOpenPlayForm(host) {
+    var fee=$('#op-fee',host),capacity=$('#op-capacity',host);
+    var body={
+      title:$('#op-title',host).value.trim(), entrance_fee:fee.valueAsNumber, capacity:capacity.valueAsNumber,
+      event_date:$('#op-date',host).value, start_time:$('#op-start',host).value, end_time:$('#op-end',host).value,
+      venue_id:Number($('#op-venue',host).value), court_ids:selectedCourts(host,'op-court'),
+      description:$('#op-description',host).value, house_rules:$('#op-rules',host).value,
+      poster_url:$('#op-poster',host).value.trim(),
     };
-  }
-  function wirePosterUpload(host) {
-    var btn = $('#op-poster-upload', host), file = $('#op-poster-file', host);
-    btn.onclick = function () { file.click(); };
-    file.onchange = function () {
-      var f = this.files && this.files[0]; this.value = '';
-      if (!f) return;
-      if (f.size > 12 * 1024 * 1024) return toast('Image is too large (max 12MB).', 'error');
-      var fr = new FileReader();
-      fr.onload = function () {
-        api('/api/admin/events/upload-image', { method: 'POST', body: { kind: 'poster', mime: f.type, data: fr.result } })
-          .then(function (r) { $('#op-poster', host).value = r.url; toast('Poster uploaded.', 'success'); })
-          .catch(function (err) { toast(err.message, 'error'); });
-      };
-      fr.readAsDataURL(f);
-    };
+    if(!body.event_date||!body.venue_id||!body.court_ids.length||!body.start_time||!body.end_time)throw Error('Select the date, venue, courts and available start and end times.');
+    if(body.title.length<2)throw Error('Enter the event title.');
+    if(!fee.checkValidity()||!(body.entrance_fee>=0))throw Error('Enter a registration fee of zero or more.');
+    if(!capacity.checkValidity()||!Number.isSafeInteger(body.capacity))throw Error('Enter the maximum number of players.');
+    return body;
   }
 
-  function opPosterBrand(){
-    var brand=BRAND||{};
-    return {name:brand.facility_name,logo:(brand.logo_url||brand.app_logo_url)?assetUrl(brand.logo_url||brand.app_logo_url):''};
-  }
-  function wireOpenPlayUpgrade(host,event){
-    var applyVenueOptions=PikolOpenPlay.wire(host,money,event);
-    $('#op-poster-generate',host).onclick=async function(){
-      var button=this, values=readOpenPlayForm(host,false), id=event&&event.id;
-      if(!values.title.trim()||!values.event_date||!values.start_time||!values.end_time||!values.venue_id||!values.court_ids.length){
-        toast('Enter the title, date, times, venue and courts before generating a poster.','error');return;
-      }
-      values.venue_name=$('#op-venue',host).selectedOptions[0].textContent;
-      values.preset_name=PikolOpenPlay.names[$('#op-preset',host).value];
-      var publicUrl=id&&event.published?new URL('./?openplay='+id,location.href).href:null;
-      busy(button,true);
-      try{
-        if(values.contest.enabled){
-          values.contest=PikolOpenPlay.read(host);
-          values.capacity=PikolOpenPlay.readCapacity(host);
-        }else values.capacity=Number($('#op-capacity',host).value)||null;
-        var canvas=await PikolOpenPlay.poster(values,null,opPosterBrand(),publicUrl);
-        if(!host.isConnected)return;
-        var preview=modal({title:'Event poster preview',wide:true,body:'<div class="op-poster-preview"></div><button type="button" id="op-poster-download" class="btn btn-outline">Download PNG</button>',confirmText:'Use as Event Poster',
-          onConfirm:function(){
-            return api('/api/admin/events/upload-image',{method:'POST',body:{kind:'poster',mime:'image/png',data:canvas.toDataURL('image/png')}})
-              .then(function(r){$('#op-poster',host).value=r.url;toast('Poster uploaded. Save the event to apply it.','success');});
-          }});
-        $('.op-poster-preview',preview).appendChild(canvas);
-        $('#op-poster-download',preview).onclick=function(){PikolOpenPlay.download(canvas,'pikol-open-play.png');};
-      }catch(error){toast(error.message||'Unable to generate the poster.','error');}
-      finally{busy(button,false);}
-    };
-    return applyVenueOptions;
+  function publicOpenPlayUrl(id) {
+    var url=new URL('index.html',location.href);
+    url.searchParams.set('openplay',id);
+    return url.href;
   }
 
-  function wireNewOpenPlayOptions(host,apply) {
-    var venue=$('#op-venue',host),status=$('#op-venue-config-status',host),sequence=0;
-    async function load(){
-      var request=++sequence;
-      delete host.dataset.opConfigurationReady;
-      status.hidden=false;
-      apply(null);
-      status.textContent=venue.value?'Loading this venue’s Open Play options…':'Select a venue to see its Open Play options.';
-      if(!venue.value)return;
-      try {
-        var options=await api('/api/admin/open-play/venue-options?venue_id='+encodeURIComponent(venue.value));
-        if(request!==sequence||!host.isConnected)return;
-        apply(options);
-        if(options.presets.length){
-          host.dataset.opConfigurationReady='1';
-          status.hidden=true;
-        }else status.textContent='No compatible Open Play options are enabled for this venue.';
-      }catch(error){
-        if(request===sequence&&host.isConnected)status.textContent=error.message;
-      }
+  function wireOpenPlayPosters(host,event) {
+    var field=$('#op-poster',host),file=$('#op-poster-file',host),preview=$('[data-op-poster-preview]',host);
+    function showPreview() {
+      preview.replaceChildren();
+      if(!field.value)return;
+      var url;
+      try {url=new URL(assetUrl(field.value),location.href);}catch(_){return;}
+      if(!['https:','http:'].includes(url.protocol))return;
+      var img=document.createElement('img');
+      img.alt='Event poster preview';
+      img.src=url.href;
+      img.onerror=function(){img.remove();};
+      preview.appendChild(img);
     }
-    venue.addEventListener('change',load);
-    load();
+    function upload(mime,data) {
+      return api('/api/admin/events/upload-image',{method:'POST',body:{kind:'poster',mime:mime,data:data}}).then(function(result){
+        field.value=result.url;
+        showPreview();
+        toast('Poster ready. Save the event to apply it.','success');
+      });
+    }
+    $('#op-poster-upload',host).onclick=function(){file.click();};
+    file.onchange=function(){
+      var selected=this.files[0];this.value='';
+      if(!selected)return;
+      if(selected.size>12*1024*1024)return toast('Image is too large (max 12 MB).','error');
+      var reader=new FileReader();
+      reader.onload=function(){upload(selected.type,reader.result).catch(function(error){toast(error.message,'error');});};
+      reader.readAsDataURL(selected);
+    };
+    field.addEventListener('change',showPreview);
+    showPreview();
+    $('#op-poster-generate',host).onclick=async function(){
+      var button=this;
+      busy(button,true);
+      try {
+        var values=readOpenPlayForm(host);
+        values.venue_name=$('#op-venue',host).selectedOptions[0].textContent;
+        values.court_name=COURTS.filter(function(court){return values.court_ids.includes(court.id);}).map(function(court){return court.name;}).join(', ');
+        var brand={name:BRAND.facility_name,logo:(BRAND.logo_url||BRAND.app_logo_url)?assetUrl(BRAND.logo_url||BRAND.app_logo_url):''};
+        var canvas=await PikolOpenPlayPoster.poster(values,brand,event?.published?publicOpenPlayUrl(event.id):null);
+        if(!host.isConnected)return;
+        var dialog=modal({title:'Event poster preview',wide:true,body:'<div class="op-poster-preview"></div><button type="button" data-op-poster-download class="btn btn-outline">Download PNG</button>',
+          confirmText:field.value?'Replace event poster':'Use event poster',onConfirm:function(){return upload('image/png',canvas.toDataURL('image/png'));}});
+        $('.op-poster-preview',dialog).appendChild(canvas);
+        $('[data-op-poster-download]',dialog).onclick=function(){PikolOpenPlayPoster.download(canvas,'pikol-open-play.png');};
+      } catch(error) {toast(error.message,'error');}
+      finally {busy(button,false);}
+    };
   }
+
+  function openPlayEditor(event) {
+    var editing=!!event;
+    var host=modal({title:editing?'Edit Open Play event':'New Open Play event',wide:true,
+      confirmText:editing?'Save changes':'Create event',body:openPlayForm(event),
+      onConfirm:function(dialog){
+        return api('/api/admin/open-play'+(editing?'/'+event.id:''),{method:editing?'PUT':'POST',body:readOpenPlayForm(dialog)})
+          .then(async function(saved){
+            toast(editing?'Open Play event updated.':'Open Play event created.','success');
+            if(!editing)OP_BUCKET='active';
+            await loadOpenPlay();
+            return loadOpenPlayRegistrations(saved.id);
+          });
+      }});
+    wireEventVenue(host,'op',event||{});
+    wireOpenPlayAvailability(host,event?.id);
+    wireOpenPlayPosters(host,event);
+  }
+
 
   function openPlayMobileCapacity(e) {
     if(e.registered==null)return '';
@@ -4040,7 +4158,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
       $$('[data-op-bucket]').forEach(function(button){var bucket=button.dataset.opBucket;button.setAttribute('aria-selected',String(bucket===OP_BUCKET));button.textContent=(bucket==='active'?'Active & Upcoming':'Event History')+' ('+rows.filter(function(e){return (!selected||String(e.venue_id)===selected)&&e.management_bucket===bucket;}).length+')';});
       $('#openplay-body').innerHTML = rows.filter(function(e){return (!selected||String(e.venue_id)===selected)&&(e.management_bucket||'active')===OP_BUCKET;}).map(function (e) {
         var vis = e.published ? badge('Published', 'badge-approved') : badge('Hidden', 'badge-pending');
-        return '<tr role="link" tabindex="0" data-card-nav data-op-regs="'+e.id+'" aria-label="Open '+esc(e.title)+'"><td>' + esc(e.title) + (e.completion_review_reason?'<div class="tiny op-history-reason">'+esc(e.completion_review_reason)+'</div>':'') + (e.capacity ? '<div class="tiny muted">Capacity ' + e.capacity + '</div>' : '') + '<div class="tiny muted">'+(Number(e.checkin_qr_required??1)===0?'One-tap check-in':'Venue QR required')+'</div></td>' +
+        return '<tr role="link" tabindex="0" data-card-nav data-op-regs="'+e.id+'" aria-label="Open '+esc(e.title)+'"><td>' + esc(e.title) + (e.completion_review_reason?'<div class="tiny op-history-reason">'+esc(e.completion_review_reason)+'</div>':'') + (e.capacity ? '<div class="tiny muted">Capacity ' + e.capacity + '</div>' : '') + '</td>' +
           '<td>' + dateCell(e.event_date) + '</td><td>' + timeCell(e.start_time, e.end_time, e.event_date) + '</td>' +
           '<td class="num">' + esc(money(e.entrance_fee)) + '</td><td><strong>' + esc(e.venue_name||e.location||'—') + '</strong><div class="tiny muted">'+esc(e.court_name||'—')+'</div></td>' +
           '<td class="num"><span class="op-capacity-desktop">' + (e.full?'FULL — ':'') + esc(PikolOpenPlay.capacitySummary(e)) + '</span>' + openPlayMobileCapacity(e) + (e.registration_closed_reason?'<div class="tiny muted">'+esc(e.registration_closed_reason)+'</div>':'') + '</td>' +
@@ -4048,12 +4166,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
           '<td>' + badge(e.lifecycle_label||e.status.replace('_', ' '), e.status === 'published' ? 'badge-approved' : e.status === 'cancelled' ? 'badge-rejected' : 'badge-pending') + '</td>' +
           '<td>' + vis + '</td>' +
           '<td class="row-actions">' +
-          '' +
-          (staffCan('manage_live_queue')?'<button class="btn btn-ghost btn-sm" data-op-live="' + e.id + '">'+(e.contest?.enabled?'Contest & Courts':'Courts & Live Queue')+'</button> ':'')+
-          (isAdmin()&&OP_BUCKET==='active'?'<button class="btn btn-ghost btn-sm" data-op-guests="'+e.id+'">Direct Book Guests</button> ':'')+
-          (staffCan('manage_open_play')&&!e.registration_locked?'<button class="btn btn-ghost btn-sm" data-op-edit="' + e.id + '">Edit</button> ':'')+
-          (staffCan('manage_open_play')?'<button class="btn btn-ghost btn-sm" data-op-status="' + e.id + '">Status</button> '+
-          '<button class="btn btn-ghost btn-sm" data-op-delete="' + e.id + '">Delete</button>':'')+
+          '<button type="button" class="btn btn-outline btn-sm" data-op-regs="'+e.id+'">Manage Open Play</button>'+
           '</td></tr>';
       }).join('') || '<tr><td colspan="10" class="muted">No Open Play events yet</td></tr>';
       OP_CACHE = rows;
@@ -4064,88 +4177,88 @@ body.admin-app.role-ready #view-app{visibility:visible}
   var OP_CACHE = [];
   $('#op-venue-filter').onchange=function(){OP_REGS_OPEN=null;$('#op-registrations').classList.add('hidden');loadOpenPlay();};
 
-  $('#btn-new-openplay').onclick = function () {
+  $('#btn-new-openplay').onclick=function(){
     if(!staffCan('manage_open_play'))return;
-    var button = this;
-    busy(button, true);
-    return Promise.all([api('/api/courts'),loadVenueOptions()]).then(function (results) {
-    COURTS = results[0] || [];
-    var host = modal({
-      title: 'New Open Play event', wide: true, confirmText: 'Create event', body: openPlayForm(),
-      onConfirm: function (h) {
-        if(h.dataset.opConfigurationReady!=='1')throw new Error($('#op-venue-config-status',h).textContent);
-        return api('/api/admin/open-play', { method: 'POST', body: readOpenPlayForm(h) })
-          .then(function () { toast('Open Play event created.', 'success'); loadOpenPlay(); });
-      }
-    });
-    wireEventVenue(host,'op',{});
-    wirePosterUpload(host);
-    wireNewOpenPlayOptions(host,wireOpenPlayUpgrade(host,null));
-    wireOpenPlayAvailability(host, null);
-    }).catch(function (e) { toast(e.message, 'error'); })
-      .finally(function () { busy(button, false); });
+    var button=this;
+    busy(button,true);
+    return Promise.all([api('/api/courts'),loadVenueOptions()]).then(function(results){
+      COURTS=results[0]||[];
+      openPlayEditor();
+    }).catch(function(error){toast(error.message,'error');}).finally(function(){busy(button,false);});
   };
-
-  $('#openplay-body').addEventListener('click', function (ev) {
-    var guests=ev.target.closest('[data-op-guests]');
-    if(guests){ev.stopPropagation();return openGuestBookings(guests.dataset.opGuests);}
-    var live = ev.target.closest('[data-op-live]');
-    if(live){ev.stopPropagation();return op3AdminBoard(live.dataset.opLive);}
-    var edit = ev.target.closest('[data-op-edit]');
-    var st = ev.target.closest('[data-op-status]');
-    var del = ev.target.closest('[data-op-delete]');
-    var regs = ev.target.closest('[data-op-regs]');
-    function find(id) { return OP_CACHE.filter(function (x) { return String(x.id) === String(id); })[0] || {}; }
-    if (edit) {
-      var e = find(edit.dataset.opEdit);
-      var host = modal({
-        title: 'Edit Open Play event', wide: true, confirmText: 'Save changes', body: openPlayForm(e),
-        onConfirm: function (h) {
-          return api('/api/admin/open-play/' + e.id, { method: 'PUT', body: readOpenPlayForm(h) })
-            .then(function () { toast('Open Play event updated.', 'success'); loadOpenPlay(); });
-        }
-      });
-      wireEventVenue(host,'op',e);
-      wirePosterUpload(host);
-      wireOpenPlayUpgrade(host,e);
-      return wireOpenPlayAvailability(host, e.id);
-    }
-    if (st) {
-      var e2 = find(st.dataset.opStatus);
-      return api('/api/admin/open-play/'+e2.id+'/cancellation-preview').catch(function(){return {affected:0,funded_players:0,credit_to_issue:0,reserved_to_release:0,pending_payment_reviews:0};}).then(function(preview){
-        var pending=Number(preview.pending_payment_reviews||0);
-        return modal({
-          title: 'Status & visibility', confirmText: 'Save',
-          body: '<div class="field"><label class="label" for="op-status">Status</label><select class="input" id="op-status">' +
-            ['draft', 'published', 'cancelled', 'completed'].map(function (s) {
-              return '<option value="' + s + '"' + (e2.status === s ? ' selected' : '') + '>' + s + '</option>';
-            }).join('') + '</select></div>' +
-            '<div class="field"><label class="label"><input type="checkbox" id="op-published"' + (e2.published ? ' checked' : '') + ' /> Visible to clients</label></div>'+ 
-            '<div class="field"><label class="label" for="op-cancel-reason">Cancellation reason <span class="tiny muted">(required when cancelling)</span></label><textarea class="textarea" id="op-cancel-reason" maxlength="500" placeholder="Explain the unforeseen event"></textarea></div>'+ 
-            '<div class="alert alert-info tiny"><strong>Venue cancellation preview:</strong> '+Number(preview.affected||0)+' active registration(s); '+Number(preview.funded_players||0)+' funded player(s); '+money(preview.credit_to_issue||0)+' PIKOL Credit to issue; '+Number(preview.reserved_to_release||0)+' unpaid reservation(s) to release.</div>'+ 
-            (pending?'<div class="alert alert-danger tiny"><strong>Review payments first.</strong> '+pending+' payment submission(s) are awaiting verification/rejection. Cancellation is blocked until these are resolved.</div>':'')+
-            '<div class="alert alert-info tiny">When Management cancels, funded registrations receive equivalent PIKOL Credit. No cash refund is issued.</div>',
-          onConfirm: function (h) {
-            var next=$('#op-status',h).value,reason=$('#op-cancel-reason',h).value.trim();if(next==='cancelled'&&e2.status!=='cancelled'&&reason.length<3)return Promise.reject(new Error('Cancellation reason is required.'));if(next==='cancelled'&&e2.status!=='cancelled'&&pending)return Promise.reject(new Error('Review or reject all pending Open Play payments before cancelling.'));
-            return api('/api/admin/open-play/' + e2.id + '/status', {
-              method: 'PUT', body: { status: next, published: next==='cancelled'?false:$('#op-published', h).checked, cancellation_reason: reason }
-            }).then(function (out) { var cr=out.cancellation_result||{};toast(next==='cancelled'?('Open Play cancelled. '+money(cr.credit_issued||0)+' PIKOL Credit issued.'):'Status updated.', 'success'); loadOpenPlay();loadDashboard();if(!$('#page-payments').classList.contains('hidden'))loadPayments(); });
-          }
-        });
-      });
-    }
-    if (del) {
-      return modal({
-        title: 'Delete Open Play event', confirmText: 'Delete', danger: true,
-        body: '<p class="muted">Events with registrations cannot be deleted — cancel them instead.</p>',
-        onConfirm: function () {
-          return api('/api/admin/open-play/' + del.dataset.opDelete, { method: 'DELETE' })
-            .then(function () { toast('Event deleted.', 'success'); loadOpenPlay(); });
-        }
-      });
-    }
-    if (regs) return loadOpenPlayRegistrations(regs.dataset.opRegs);
+  $('#openplay-body').addEventListener('click',function(event){
+    var target=event.target.closest('[data-op-regs]');
+    if(target)return loadOpenPlayRegistrations(target.dataset.opRegs);
   });
+
+  async function saveOpenPlayStatus(event,status,reason) {
+    var result=await api('/api/admin/open-play/'+event.id+'/status',{method:'PUT',body:{
+      status:status,published:['published','closed'].includes(status),cancellation_reason:reason,
+    }});
+    var issue=result.cancellation_result?.credit_issued||0;
+    toast(status==='cancelled'?'Open Play cancelled. '+money(issue)+' PIKOL Credit issued.':'Open Play updated.','success');
+    if(result.management_bucket==='history')OP_BUCKET='history';
+    await loadOpenPlay();
+    await loadOpenPlayRegistrations(event.id);
+    loadDashboard();
+    if(!$('#page-payments').classList.contains('hidden'))loadPayments();
+  }
+
+  async function confirmOpenPlayStatus(event,status) {
+    if(status==='cancelled'){
+      var preview=await api('/api/admin/open-play/'+event.id+'/cancellation-preview');
+      var pending=Number(preview.pending_payment_reviews||0);
+      return modal({title:'Cancel '+event.title,confirmText:'Cancel event',cancelText:'Back',danger:true,
+        body:'<div class="field"><label class="label" for="op-cancel-reason">Cancellation reason</label><textarea class="textarea" id="op-cancel-reason" maxlength="500"></textarea></div>'+
+          '<p>'+Number(preview.affected||0)+' active registrations · '+Number(preview.funded_players||0)+' funded players · '+esc(money(preview.credit_to_issue||0))+' PIKOL Credit to issue.</p>'+
+          (pending?'<p class="alert alert-danger">Review or reject '+pending+' payment submissions before cancelling.</p>':''),
+        onConfirm:function(host){
+          var reason=$('#op-cancel-reason',host).value.trim();
+          if(reason.length<3)throw Error('Enter a cancellation reason.');
+          if(pending)throw Error('Review the pending payments first.');
+          return saveOpenPlayStatus(event,status,reason);
+        }});
+    }
+    var actions={published:event.status==='closed'?'Reopen registration':'Publish event',closed:'Close registration',completed:'End event',draft:'Hide event'};
+    var label=actions[status];
+    if(!label)return;
+    return modal({title:label,confirmText:label,cancelText:'Back',
+      body:'<p>'+esc(event.title)+'</p>',
+      onConfirm:function(){return saveOpenPlayStatus(event,status);}});
+  }
+
+  function openPlayRegistrationQr(event) {
+    var url=publicOpenPlayUrl(event.id);
+    var host=modal({title:'Open Play registration QR',body:'<div data-op-qr-image></div><p><a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(url)+'</a></p>',cancelText:'Close'});
+    if(window.PIKOL_QR?.svg)$('[data-op-qr-image]',host).innerHTML=window.PIKOL_QR.svg(url,230);
+  }
+
+  function copyOpenPlayRegistrationLink(event) {
+    var url=publicOpenPlayUrl(event.id);
+    var copy=navigator.clipboard?.writeText(url)||Promise.reject();
+    return copy.then(function(){toast('Event link copied.','success');})
+      .catch(function(){modal({title:'Event link',body:'<input class="input" aria-label="Event link" readonly value="'+esc(url)+'">',cancelText:'Close'});});
+  }
+
+  function downloadOpenPlayParticipants(event,rows) {
+    function cell(value) {
+      var text=String(value??'');
+      if(/^[\s]*[=+@-]/.test(text))text="'"+text;
+      return '"'+text.replaceAll('"','""')+'"';
+    }
+    var list=[['Name','Registration','Payment','Reference']];
+    rows.forEach(function(row){
+      var status=row.hold_expired?'Payment hold expired':OPREG_LABEL[row.status]||row.status;
+      var payment=PAY_LABEL[row.payment_status]||row.payment_status;
+      list.push([row.client_name,status,payment,row.registration_code]);
+      (row.companions||[]).forEach(function(guest){list.push([guest.full_name,status,payment,row.registration_code]);});
+    });
+    var file=new Blob(['\uFEFF'+list.map(function(row){return row.map(cell).join(',');}).join('\r\n')],{type:'text/csv;charset=utf-8'});
+    var url=URL.createObjectURL(file),a=document.createElement('a');
+    a.href=url;a.download='open-play-'+event.id+'-participants.csv';a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  }
+
 
   var OP_REGS_OPEN = null;
   function openGuestBookings(id) {
@@ -4157,17 +4270,12 @@ body.admin-app.role-ready #view-app{visibility:visible}
     function playerFields(count) {
       var target=$('[data-guest-names]',host),prior=readPlayers();
       target.innerHTML=Array.from({length:count},function(_,i){
-        var p=prior[i]||{};
-        return '<div class="grid cols-2"><div class="field"><label class="label" for="op-guest-name-'+i+'">Guest '+(i+1)+'</label>'+
-          '<input class="input" id="op-guest-name-'+i+'" data-guest-name maxlength="100" value="'+esc(p.name||'')+'"></div>'+
-          '<div class="field"><label class="label" for="op-guest-division-'+i+'">Division</label><select class="input" id="op-guest-division-'+i+'" data-guest-division>'+
-          (Array.isArray(event?.allowed_divisions)?event.allowed_divisions:['Beginner','Novice Low','Novice High','Intermediate','Expert'])
-            .map(function(n){return '<option'+(n===p.division?' selected':'')+'>'+n+'</option>';}).join('')+'</select></div></div>';
+        return '<div class="field"><label class="label" for="op-guest-name-'+i+'">Guest '+(i+1)+' complete name</label>'+
+          '<input class="input" id="op-guest-name-'+i+'" data-guest-name maxlength="100" value="'+esc(prior[i]?.name||'')+'"></div>';
       }).join('');
     }
     function readPlayers() {
-      var names=$$('[data-guest-name]',host),divisions=$$('[data-guest-division]',host);
-      return names.map(function(input,i){return {name:input.value.trim(),division:divisions[i].value};});
+      return $$('[data-guest-name]',host).map(function(input){return {name:input.value.trim()};});
     }
     function showBeforeAfter() {
       var input=$('[data-guest-count]',host),count=Number(input.value),left=Number(data.capacity.slots_left||0);
@@ -4178,23 +4286,21 @@ body.admin-app.role-ready #view-app{visibility:visible}
       requestKey=crypto.randomUUID();
       host.dataset.reserveAll='false';
       var c=data.capacity,left=Number(c.slots_left||0);
-      $('[data-guest-body]',host).innerHTML='<p class="op3-small" data-guest-capacity>'+esc(PikolOpenPlay.capacitySummary(c))+'</p>'+
-        '<div class="op3-settings"><h3>Reserve guest players</h3>'+
-        (c.registration_closed_reason?'<p class="op3-alert">'+esc(c.registration_closed_reason)+'</p>':'')+
-        '<div class="grid cols-2"><div class="field"><label class="label" for="op-guest-count">Number of guests</label>'+
+      $('[data-guest-body]',host).innerHTML='<p class="muted" data-guest-capacity>'+esc(PikolOpenPlay.capacitySummary(c))+'</p>'+
+        '<div>'+
+        (c.registration_closed_reason?'<p class="alert alert-danger">'+esc(c.registration_closed_reason)+'</p>':'')+
+        '<div class="field"><label class="label" for="op-guest-count">Number of guests</label>'+
         '<input class="input" id="op-guest-count" data-guest-count type="number" min="1" max="'+left+'" step="1" value="'+Math.min(1,left)+'"></div>'+
-        '<div class="field"><label class="label"><input type="checkbox" data-guest-fixed '+(event?.registration_mode==='pair'?'checked':'')+'> Fixed pairs, in name order</label></div></div>'+
         '<button type="button" class="btn btn-ghost btn-sm" data-guest-all'+(!left?' disabled':'')+'>Reserve all '+left+' available slots</button>'+
         '<p data-guest-preview aria-live="polite"></p><div data-guest-names></div>'+
         '<div class="grid cols-2"><div class="field"><label class="label" for="op-guest-contact">Contact person</label><input class="input" id="op-guest-contact" data-guest-contact maxlength="100"></div>'+
-        '<div class="field"><label class="label" for="op-guest-phone">Contact phone</label><input class="input" id="op-guest-phone" data-guest-phone type="tel" maxlength="30"></div>'+
+        '<div class="field"><label class="label" for="op-guest-phone">Contact phone</label><input class="input" id="op-guest-phone" data-guest-phone type="tel" maxlength="30" placeholder="0910 115 3351" autocomplete="tel"></div>'+
         '<div class="field"><label class="label" for="op-guest-method">Payment method</label><select class="input" id="op-guest-method" data-guest-method>'+data.methods.map(function(m){return '<option value="'+esc(m.key)+'">'+esc(m.label)+'</option>';}).join('')+'</select></div>'+
-        '<div class="field"><label class="label" for="op-guest-status">Payment status</label><select class="input" id="op-guest-status" data-guest-status><option value="held">Unpaid temporary hold</option><option value="confirmed">Verified group payment</option></select></div></div>'+
+        '<div class="field"><label class="label" for="op-guest-status">Payment status</label><select class="input" id="op-guest-status" data-guest-status><option value="confirmed">Verified group payment</option><option value="held">Unpaid temporary hold</option></select></div></div>'+
         '<div class="field"><label class="label" for="op-guest-ref">Payment reference</label><input class="input" id="op-guest-ref" data-guest-ref maxlength="96"></div>'+
         '<label class="label"><input type="checkbox" data-guest-verified> I received and verified the full group payment shown above.</label>'+
         '<div class="field"><label class="label" for="op-guest-notes">Remarks</label><textarea class="textarea" id="op-guest-notes" data-guest-notes maxlength="500"></textarea></div>'+
-        '<button class="btn btn-primary" type="button" data-guest-save'+(!left||c.registration_closed_reason?' disabled':'')+'>Save guest reservation</button></div>'+
-        '<p class="op3-small">Manage existing guests, holds and payments in Participants &amp; Live Queue.</p><button type="button" class="btn btn-outline" data-guest-manage>Participants &amp; Live Queue</button>';
+        '<button class="btn btn-primary" type="button" data-guest-save'+(!left||c.registration_closed_reason?' disabled':'')+'>Save guest reservation</button></div>';
       playerFields(Math.min(1,left));showBeforeAfter();
       $('[data-guest-count]',host).oninput=function(){
         var count=Number(this.value);
@@ -4209,7 +4315,6 @@ body.admin-app.role-ready #view-app{visibility:visible}
     }
     function refresh() {return api(endpoint).then(function(result){data=result;if(host.isConnected)draw();});}
     host.addEventListener('click',async function(ev){
-      if(ev.target.closest('[data-guest-manage]')){host.remove();return op3AdminBoard(id);}
       var all=ev.target.closest('[data-guest-all]'),save=ev.target.closest('[data-guest-save]');
       try{
         if(all){
@@ -4217,17 +4322,20 @@ body.admin-app.role-ready #view-app{visibility:visible}
           playerFields(data.capacity.slots_left);showBeforeAfter();return;
         }
         if(save){
-          var count=PikolOpenPlay.readInteger($('[data-guest-count]',host)),status=$('[data-guest-status]',host).value;
+          var count=$('[data-guest-count]',host).valueAsNumber,status=$('[data-guest-status]',host).value;
+          if(!Number.isSafeInteger(count)||count<1||count>data.capacity.slots_left)throw Error('Enter a guest count within the available spaces.');
           if(status==='confirmed'&&!$('[data-guest-verified]',host).checked)throw Error('Confirm the full group payment received.');
           var players=readPlayers();if(players.some(function(p){return !p.name;}))throw Error('Enter every guest’s name.');
           busy(save,true);
           await api(endpoint,{method:'POST',body:{player_count:count,players:players,contact_name:$('[data-guest-contact]',host).value,
             contact_phone:$('[data-guest-phone]',host).value,payment_method:$('[data-guest-method]',host).value,status:status,
-            fixed_pairs:$('[data-guest-fixed]',host).checked,reserve_all:host.dataset.reserveAll==='true',idempotency_key:requestKey,
+            reserve_all:host.dataset.reserveAll==='true',idempotency_key:requestKey,
             payment_reference:$('[data-guest-ref]',host).value,verified:$('[data-guest-verified]',host).checked,
             verified_amount:Math.round((Number(event?.entrance_fee)||0)*100)*count/100,notes:$('[data-guest-notes]',host).value}});
         }else return;
-        await refresh();loadOpenPlay();
+        toast('Guest reservation saved.','success');
+        await refresh();await loadOpenPlay();
+        if(String(OP_REGS_OPEN)===String(id))await loadOpenPlayRegistrations(id);
       }catch(error){toast(error.message,'error');}
       finally{if(save?.isConnected)busy(save,false);}
     });
@@ -4244,15 +4352,31 @@ body.admin-app.role-ready #view-app{visibility:visible}
     return refresh().catch(function(error){toast(error.message,'error');});
   }
   function loadOpenPlayRegistrations(id) {
+    var first=String(OP_REGS_OPEN)!==String(id);
     OP_REGS_OPEN = id;
     return api('/api/admin/open-play/' + id + '/registrations').then(function (rows) {
+      if(String(OP_REGS_OPEN)!==String(id))return;
       var box = $('#op-registrations');
       box.classList.remove('hidden');
       var event=OP_CACHE.find(function(e){return String(e.id)===String(id);});
-      box.innerHTML = '<section class="section-shell"><div class="section-head"><h2 class="section-title">'+esc(event?event.title:'Open Play')+' · Attendees</h2>' +
-        '<button class="btn btn-ghost btn-sm" id="op-regs-close">Close</button></div>' +
-        '<div class="row mb-4">'+(staffCan('manage_live_queue')?'<button class="btn btn-outline btn-sm" data-op-panel-live>Courts &amp; Live Queue</button>':'')+
-        (isAdmin()&&event?.management_bucket!=='history'?'<button class="btn btn-outline btn-sm" data-op-panel-guests>Direct Book Guests</button>':'')+'</div>'+
+      var active=event?.management_bucket!=='history';
+      var canManage=staffCan('manage_open_play');
+      function action(label,value){return '<button type="button" class="btn btn-outline btn-sm" data-op-panel-action="'+value+'">'+label+'</button> ';}
+      box.innerHTML='<section class="section-shell"><div class="section-head"><h2 class="section-title">Manage Open Play · '+esc(event?.title||'')+'</h2>'+
+        '<button type="button" class="btn btn-ghost btn-sm" id="op-regs-close">Close</button></div>'+
+        (event?'<p>'+esc([event.event_date,event.start_time&&event.end_time?humanTime(event.start_time)+' – '+humanTime(event.end_time):null,event.venue_name,event.court_name].filter(Boolean).join(' · '))+'</p>'+
+          '<p>'+esc(PikolOpenPlay.capacitySummary(event))+' · '+Number(event.pending||0)+' pending registration places</p>':'')+
+        '<div class="row op-management-tabs op-print-actions mb-4">'+
+        (isAdmin()&&active&&['draft','published'].includes(event?.status)?action('Direct Book Guests','guests'):'')+
+        (canManage&&active?action('Edit Event','edit'):'')+
+        (event?.published?action('Registration QR','qr')+action('Copy Event Link','copy'):'')+
+        action('Download Participant List','download')+
+        (canManage&&active&&event?.status==='published'?action('Close Registration','closed'):'')+
+        (canManage&&active&&event?.status==='closed'?action('Reopen Registration','published'):'')+
+        (canManage&&active&&event?.status==='draft'?action('Publish Event','published')+action('Delete Draft','delete'):'')+
+        (canManage&&active&&event?.published?action('Hide Event','draft'):'')+
+        (canManage&&active?action('End Event','completed')+action('Cancel Event','cancelled'):'')+
+        '</div>'+
         '<div class="table-wrap"><table class="data"><thead><tr><th>Client</th><th>Contact</th><th>Fee</th><th>Payment status</th><th>Registration status</th><th>Code</th><th>Review payment</th></tr></thead><tbody>' +
         (rows.map(function (r) {
           var pay = (r.payments || [])[(r.payments || []).length - 1];
@@ -4269,14 +4393,22 @@ body.admin-app.role-ready #view-app{visibility:visible}
         '</tbody></table></div></section>';
       $('#op-regs-close').onclick = function () { OP_REGS_OPEN = null; box.classList.add('hidden'); box.innerHTML = ''; };
       box.onclick = function (ev) {
-        if(ev.target.closest('[data-op-panel-live]'))return op3AdminBoard(id);
-        if(ev.target.closest('[data-op-panel-guests]'))return openGuestBookings(id);
+        var action=ev.target.closest('[data-op-panel-action]')?.dataset.opPanelAction;
+        if(action==='guests')return openGuestBookings(id);
+        if(action==='download')return downloadOpenPlayParticipants(event,rows);
+        if(action==='edit')return openPlayEditor(event);
+        if(action==='qr')return openPlayRegistrationQr(event);
+        if(action==='copy')return copyOpenPlayRegistrationLink(event);
+        if(action==='delete')return modal({title:'Delete draft',confirmText:'Delete draft',danger:true,body:'<p>'+esc(event.title)+'</p>',onConfirm:function(){
+          return api('/api/admin/open-play/'+id,{method:'DELETE'}).then(function(){OP_REGS_OPEN=null;box.classList.add('hidden');return loadOpenPlay();});
+        }});
+        if(action)return confirmOpenPlayStatus(event,action).catch(function(error){toast(error.message,'error');});
         var guestPayment=ev.target.closest('[data-op-guest-payment]');
         if(guestPayment)return openGuestTransactionModal(Number(guestPayment.dataset.opGuestPayment),function(){loadOpenPlayRegistrations(id);});
         var b = ev.target.closest('[data-op-receipt]');
         if (b) openPaymentModal(b.dataset.opReceipt, function () { loadOpenPlayRegistrations(id); });
       };
-      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if(first)box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }).catch(function (e) { toast(e.message, 'error'); });
   }
 
@@ -4433,15 +4565,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
     var connected=String(s.gmail_connected||'0')==='1';
     var account=$('#s-gmail_sender_email'); if(account)account.readOnly=connected;
     if(status)status.value=connected?('Connected · '+(s.gmail_sender_email||'Gmail')):'Not connected';
-    if(hint){
-      hint.textContent=connected?'Gmail API is authorized for automatic email notifications.':'Save OAuth credentials, add the redirect URI in Google Cloud, then press Connect Gmail.';
-      var recovery=s.password_recovery;
-      if(recovery){
-        hint.textContent+=' Password recovery: '+(!recovery.enabled?'disabled until the server secret is provisioned.':!recovery.mail_enabled?'email delivery is disabled.':
-          recovery.last_delivery?.status==='failed'?'the last delivery failed. Check the Gmail connection and send a test email.':
-          recovery.last_delivery?.status==='accepted'?'the last delivery was accepted by Gmail.':'awaiting a delivery attempt.');
-      }
-    }
+    if(hint)hint.textContent=connected?'Gmail API is authorized for automatic email notifications.':'Save OAuth credentials, add the redirect URI in Google Cloud, then press Connect Gmail.';
     var dis=$('#btn-disconnect-gmail'); if(dis)dis.disabled=!connected;
   }
   /* Sender name is derived from the white-label facility name. */
@@ -4472,7 +4596,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
   };
 
   /* ---------- In-Charge PWA push ---------- */
-  var ADMIN_SW_VERSION='126-checkout-assets';
+  var ADMIN_SW_VERSION='129-venue-highlight';
   var PUSH_PREP={reg:null,publicKey:null,serverStatus:null,ready:false,error:null,promise:null};
   function b64ToUint8(s){s=String(s||'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var raw=atob(s),a=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);return a;}
   function bytesEqual(a,b){if(!a||!b)return false;var x=new Uint8Array(a),y=new Uint8Array(b);if(x.length!==y.length)return false;for(var i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true;}
@@ -5378,14 +5502,13 @@ body.admin-app.role-ready #view-app{visibility:visible}
       'block:created': function () { if (onPage('blocks')) run('blocks', loadBlocks); if (onPage('calendar')) run('calendar', loadCalendar); },
       'block:removed': function () { if (onPage('blocks')) run('blocks', loadBlocks); if (onPage('calendar')) run('calendar', loadCalendar); },
       'openplay:created': function () { if (onPage('openplay')) run('openplay', loadOpenPlay); if (onPage('events')) run('hub', loadEventsHub); run('badges', refreshEventBadges); },
-      'openplay:queue_changed': function (p) { document.dispatchEvent(new CustomEvent('pikol-openplay-live',{detail:p})); },
       'openplay:updated': function () { if (onPage('openplay')) run('openplay', loadOpenPlay); if (onPage('events')) run('hub', loadEventsHub); run('badges', refreshEventBadges); },
       'openplay:status_changed': function () { if (onPage('openplay')) run('openplay', loadOpenPlay); run('badges', refreshEventBadges); },
       'openplay:deleted': function () { if (onPage('openplay')) run('openplay', loadOpenPlay); if (onPage('events')) run('hub', loadEventsHub); run('badges', refreshEventBadges); },
       'openplay:registration_created': function () { if (onPage('openplay')) run('openplay', loadOpenPlay); if (OP_REGS_OPEN) run('opregs', function () { loadOpenPlayRegistrations(OP_REGS_OPEN); }); if (onPage('events')) run('hub', loadEventsHub); if (onPage('payments')) run('payments', loadPayments); run('badges', refreshEventBadges); },
       'openplay:registration_cancelled': function () { if (onPage('openplay')) run('openplay', loadOpenPlay); if (OP_REGS_OPEN) run('opregs', function () { loadOpenPlayRegistrations(OP_REGS_OPEN); }); if (onPage('events')) run('hub', loadEventsHub); if (onPage('payments')) run('payments', loadPayments); run('badges', refreshEventBadges); },
       'openplay:payment_updated': function () { if (OP_REGS_OPEN) run('opregs', function () { loadOpenPlayRegistrations(OP_REGS_OPEN); }); run('badges', refreshEventBadges); },
-      'openplay:capacity_changed': function(p) { if(onPage('openplay'))run('openplay',loadOpenPlay);if(OP_REGS_OPEN)run('opregs',function(){loadOpenPlayRegistrations(OP_REGS_OPEN);});document.dispatchEvent(new CustomEvent('pikol-openplay-live',{detail:p})); },
+      'openplay:capacity_changed': function(p) { if(onPage('openplay'))run('openplay',loadOpenPlay);if(OP_REGS_OPEN)run('opregs',function(){loadOpenPlayRegistrations(OP_REGS_OPEN);}); },
       'tournament:created': function () { if (onPage('tournaments')) run('tournaments', loadTournaments); if (onPage('events')) run('hub', loadEventsHub); },
       'tournament:updated': function () { if (onPage('tournaments')) run('tournaments', loadTournaments); if (onPage('events')) run('hub', loadEventsHub); },
       'tournament:status_changed': function () { if (onPage('tournaments')) run('tournaments', loadTournaments); },
@@ -5489,222 +5612,6 @@ body.admin-app.role-ready #view-app{visibility:visible}
   LOADERS.courts=loadCourts;LOADERS.settings=loadSettings;
 
   /* Open Play 3.0 actual authenticated operational console */
-  function op3Person(p){
-    var name=p&&p.full_name||'Waiting';var initials=name.split(/\s+/).map(function(x){return x[0]||'';}).slice(0,2).join('');
-    return '<div class="op3-mark"><span class="op3-avatar">'+(p&&p.profile_photo_url?'<img alt="" src="'+esc(p.profile_photo_url)+'">':esc(initials))+'</span><span class="op3-name">'+esc(name)+'</span><span class="op3-div">'+esc(p&&p.player_division||'')+'</span></div>';
-  }
-  function op3Court(c,game,controls){
-    var team1=game?(game.players||[]).filter(function(x){return x.team===1;}):[],team2=game?(game.players||[]).filter(function(x){return x.team===2;}):[];
-    var ps=[team1[0],team1[1],team2[0],team2[1]];
-    return '<article class="op3-court-card"><div class="op3-court-head">'+esc(c.name||('Court '+c.id))+'<span>'+(game?esc(game.state.toUpperCase()):c.available===false?'UNAVAILABLE':'AVAILABLE')+'</span></div>'+
-       '<div class="op3-pitch"><i class="op3-line net"></i><i class="op3-line center-top"></i><i class="op3-line center-bottom"></i><i class="op3-line kitchen-top"></i><i class="op3-line kitchen-bottom"></i>'+ps.map(op3Person).join('')+'</div>'+
-       (game?'<div class="op3-score">'+(game.score_a??'—')+' : '+(game.score_b??'—')+(game.started_at?' · '+Math.max(0,Math.floor((Date.now()-Date.parse(game.started_at))/60000))+' min':'')+'</div>':
-        '<p class="op3-small">'+(c.available===false?'Check the court status and reservation.':'Ready for the next compatible group.')+'</p>')+
-       (controls===false?'':game?'<div class="op3-inline-actions">'+(game.state==='called'?
-        (c.available===false?'':'<button class="op3-btn" data-op3-action="start" data-game="'+game.id+'">Start Game</button>')+
-        '<button class="op3-btn secondary" data-op3-action="skip" data-game="'+game.id+'">'+(c.available===false?'Skip Unavailable Court':'Skip No-show')+'</button>':
-        '<button class="op3-btn" data-op3-action="finish" data-game="'+game.id+'">Finish / Score</button>')+'</div>':
-        c.available===false?'':'<button class="op3-btn" data-op3-dispatch="'+c.id+'">Call Next Group</button>')+'</article>';
-  }
-  function op3VenueQR(base){
-    var host=modal({title:'Permanent Venue Check-in QR',body:'<div class="op3-shell op3-modal" id="op3-venue-display"><div class="op3-empty">Loading venue check-in...</div></div>'}),root=$('#op3-venue-display',host),timer;
-    function update(){if(!host.isConnected)return;return api(base+'/check-in').then(function(info){if(!host.isConnected)return;
-      var target=info.qr_path?new URL(info.qr_path.replace(/^\//,''),new URL('./',location.href)).href:info.qr_target;
-      var qr=window.PIKOL_QR?PIKOL_QR.svg(target,230):'<p>'+esc(target)+'</p>';
-      root.innerHTML='<div class="op3-qr">'+qr+'</div><p class="op3-meta">'+esc(info.venue.name)+'</p><p>Rotating attendance code: <strong style="font-size:27px;letter-spacing:.12em">'+esc(info.code)+'</strong></p><p class="op3-small">The attendance code updates automatically. Keep this window open at the venue.</p><p class="op3-small">'+esc(target)+'</p><button class="op3-btn secondary" data-op3-code-refresh="1">Refresh attendance code</button>';
-      clearTimeout(timer);timer=setTimeout(update,Math.max(1000,Math.min(120000,Math.ceil(Number(info.expires_in_seconds)||30)*1000)));
-    }).catch(function(e){if(!host.isConnected)return;root.innerHTML='<div class="op3-alert">'+esc(e.message)+'. Reconnect to get a current attendance code.</div><button class="op3-btn secondary" data-op3-code-refresh="1">Retry</button>';clearTimeout(timer);timer=setTimeout(update,15000);});}
-    host.addEventListener('click',function(ev){var b=ev.target.closest('[data-op3-code-refresh]');if(b&&!b.disabled){b.disabled=true;update();}});update();
-  }
-  function opContestScores(required){
-    var hint=required?'':' (blank = no score)';
-    var a=prompt('Team A final score'+hint+':','');if(a===null)return null;
-    var b=prompt('Team B final score'+hint+':','');if(b===null)return null;
-    return {score_a:a,score_b:b};
-  }
-  function op3AdminBoard(id){
-    if(!staffCan('manage_live_queue'))return;
-    var host=modal({title:'Open Play · Live Court Control',wide:true,body:'<div id="op3-admin-live" class="op3-shell op3-live-mount"><div class="op3-empty">Loading real court status...</div></div>'});
-    var root=$('#op3-admin-live',host),base='/api/admin/open-play/'+id+'/smart',loading=false;
-    var live=null, prepared=null, rosterFilter='all';
-    function renderPreview(){
-      var box=$('#op-contest-preview',root);
-      if(box&&prepared)box.innerHTML=PikolOpenPlay.preview(prepared,esc,money);
-    }
-    function refresh(){if(!host.isConnected||loading)return Promise.resolve();loading=true;
-      var scroll=$('.modal-body',host).scrollTop, open=$$('details[open] > summary',root).map(x=>x.textContent);
-      var selectedPaddles=new Set($$('[data-paddle-member]:checked',root).map(x=>x.value));
-      return api('/api/admin/open-play/'+id+'/smart/live').then(function(v){
-      if(!host.isConnected)return;
-      live=v;
-      var games=v.games||[],waiting=v.waiting||[],courts=v.courts||[],contest=v.contest;
-      function quotaMet(p){
-        var progress=PikolOpenPlay.playerProgress(contest,p.user_id);
-        return progress&&progress.completed>=progress.quota;
-      }
-      if(contest&&!['READY','CONFIGURING'].includes(contest.status))prepared=null;
-      root.innerHTML='<div class="op3-top"><div><h2>'+esc(v.event.title)+'</h2><p class="op3-meta">'+esc(v.event.playing_mode==='division'?'Division-Based':'Open Mix')+' · '+esc(v.event.division_matching)+' matching</p></div><span class="op3-pulse">● LIVE</span></div>'+
-      '<div class="op3-stats"><div class="op3-stat"><b>'+courts.length+'</b><small>Courts</small></div><div class="op3-stat"><b>'+waiting.filter(x=>x.state==='ready'&&!quotaMet(x)).length+'</b><small>Ready</small></div><div class="op3-stat"><b>'+games.length+'</b><small>Playing / Called</small></div></div>'+
-      '<p class="op3-small">'+esc(PikolOpenPlay.capacitySummary(v.event))+'</p>'+
-      '<p class="op3-small">'+(Number(v.event.checkin_qr_required??1)===0?'Confirmed players can check in directly from their Live Queue.':'Players use the venue QR and attendance code to check in.')+'</p>'+
-      (v.event.registration_closed_reason?'<p class="op3-alert">'+esc(v.event.registration_closed_reason)+'</p>':'')+
-      PikolOpenPlay.board(contest,esc,money,true,isAdmin())+
-      (contest?'':'<p class="op3-small op3-auto-status">'+(Number(v.event.auto_dispatch)===1&&(v.rack||v.event.rotation_mode!=='winners_stay')?'⚡ Automatic next-court calling is enabled during this session.':'Host-controlled calling is enabled. Tap Call Next Group for each free court.')+'</p>')+
-      '<div class="op3-inline-actions op3-admin-ops">'+(contest&&(contest.status!=='IN_PROGRESS'||!Number(v.event.warmup_games))?'':'<button class="op3-btn" data-op3-warmup="1">🔔 Warm-up Next Group</button>')+'<button class="op3-btn secondary" data-op3-qr="1">⌗ Venue QR Check-in</button><button class="op3-btn secondary" data-op3-refresh="1">↻ Refresh</button></div>'+
-      '<h3 class="op3-section">Partner Approval Requests</h3>'+(v.pending_pairs||[]).map(function(p){return '<div class="op3-row"><span>'+esc(p.inviter_name)+' + '+esc(p.invitee_name)+' · Mixed Division</span><button class="op3-btn" data-op3-approve="'+Number(p.id)+'">Approve Pair</button></div>';}).join('')+
-       '<h3 class="op3-section">Live Playing Courts</h3><div class="op3-courts">'+courts.map(function(c){var game=games.find(function(g){return Number(g.court_id)===Number(c.id);});return op3Court(c,game,v.event.ended?game?.state==='playing':!contest||contest.status==='IN_PROGRESS');}).join('')+'</div>'+
-      (v.rack?PikolOpenPlay.paddleRack(v,esc,true):'<h3 class="op3-section">Waiting Players & Fixed Pairs</h3>'+(waiting.length?waiting.map(function(p){
-        var progress=PikolOpenPlay.playerProgress(contest,p.user_id);
-        var count=contest?(progress?' · Completed Games: '+progress.completed+' / '+progress.quota:''):' · '+Number(p.games_played)+' games';
-        return '<div class="op3-row"><span><strong>'+esc(p.full_name)+'</strong><small> · '+esc(p.player_division)+count+'</small></span><b>'+esc(quotaMet(p)?'Quota complete':p.state)+'</b></div>';
-      }).join(''):'<div class="op3-empty">No checked-in waiting players yet.</div>'));
-      root.insertAdjacentHTML('beforeend',PikolOpenPlayUpgrades.roster(v,{esc,admin:isAdmin(),payments:staffCan('verify_event_payments')}));
-      var rosterSelect=$('[data-participant-filter]',root);rosterSelect.value=rosterFilter;filterRoster();
-      renderPreview();
-      $$('[data-paddle-member]',root).forEach(x=>{x.checked=selectedPaddles.has(x.value);});
-      $$('details > summary',root).forEach(x=>{if(open.includes(x.textContent))x.parentElement.open=true;});
-      $('.modal-body',host).scrollTop=scroll;
-    }).catch(function(e){if(host.isConnected)root.innerHTML='<div class="op3-alert">'+esc(e.message)+'</div><button class="op3-btn secondary" data-op3-refresh="1">Retry</button>';}).finally(function(){loading=false;});}
-    function filterRoster(){var select=$('[data-participant-filter]',root);if(!select)return;rosterFilter=select.value;$$('[data-roster-state]',root).forEach(function(row){var state=row.dataset.rosterState;row.hidden=rosterFilter!=='all'&&(rosterFilter==='absent'?!['absent','left'].includes(state):rosterFilter==='playing'?!['playing','called'].includes(state):state!==rosterFilter);});}
-    host.addEventListener('change',function(ev){if(ev.target.matches('[data-participant-filter]'))filterRoster();});
-    host.addEventListener('click',async function(ev){
-      var button=ev.target.closest('[data-participant-action],[data-participant-payment],[data-participant-registration],[data-participant-release],[data-direct-checkout]');if(!button||button.disabled)return;
-      try{
-        if(button.dataset.participantPayment)return openGuestTransactionModal(Number(button.dataset.participantPayment),refresh);
-        if(button.dataset.participantRegistration){
-          var rows=await api('/api/admin/open-play/'+id+'/registrations'),r=rows.find(function(r){return r.id===Number(button.dataset.participantRegistration);}),p=r?.payments?.at(-1);
-          if(p)return openPaymentModal(p.id,refresh);
-          return modal({title:'Open Play group booking',body:'<p>'+esc(r?.client_name||'')+'</p><p>Group size: '+Number(r?.group_size||1)+'</p><p>'+money(r?.gross_amount||0)+' · '+esc(r?.payment_status||'')+'</p>'});
-        }
-        busy(button,true);
-        if(button.dataset.participantRelease){var releaseReason=prompt('Reason for releasing this unpaid guest hold:');if(!releaseReason)return;await api('/api/admin/open-play/'+id+'/guests/bookings/'+button.dataset.participantRelease+'/release',{method:'POST',body:{reason:releaseReason}});}
-        else if(button.dataset.directCheckout)await api('/api/admin/open-play/'+id+'/guests/players/'+button.dataset.directCheckout+'/check-out',{method:'POST',body:{}});
-        else {var action=button.dataset.participantAction,body={};if(action!=='check-in'){body.reason=prompt(action==='absent'?'Reason for marking this participant absent (booking and payment remain):':'Reason for restoring this participant:');if(!body.reason)return;}await api(base+'/participants/'+button.dataset.participant+'/'+action,{method:'POST',body:body});}
-        toast('Participant record updated.','success');await refresh();loadOpenPlay();
-      }catch(error){toast(error.message,'error');}finally{busy(button,false);}
-    });
-    host.addEventListener('click',function(ev){var b=ev.target.closest('[data-op3-dispatch],[data-op3-action],[data-op3-warmup],[data-op3-qr],[data-op3-refresh],[data-op3-approve]');if(!b||b.disabled)return;
-      if(b.dataset.op3Refresh)return refresh();
-      if(b.dataset.op3Approve){b.disabled=true;return api(base+'/pairs/'+Number(b.dataset.op3Approve)+'/approve',{method:'POST',body:{}}).then(function(){toast('Fixed pair approved. Invitee may accept now.','success');return refresh();}).catch(function(e){toast(e.message,'error');}).finally(function(){b.disabled=false;});}
-      if(b.dataset.op3Qr)return op3VenueQR(base);
-      var action=b.dataset.op3Action,url=action?base+'/games/'+b.dataset.game+'/'+action:b.dataset.op3Warmup?base+'/warmup':base+'/dispatch';var body={};
-      if(b.dataset.op3Dispatch)body.court_id=Number(b.dataset.op3Dispatch);
-      if(action==='finish'){body=opContestScores(!!live?.contest||['win_loss','challenge_court','adaptive'].includes(live?.event?.stacking_method));if(!body)return;}
-      if(action==='skip'){
-        if(live?.contest){body.reason=prompt('Why is this contest match being requeued?');if(!body.reason)return;}
-        else if(live?.rack){
-          var roster=live.games.find(g=>g.id===Number(b.dataset.game))?.players||[];
-          var missing=prompt('Enter a no-show number, or leave blank to pause all four.\n'+roster.map((p,i)=>(i+1)+'. '+p.full_name).join('\n'),'');
-          if(missing===null)return;
-          if(missing.trim()){
-            var player=roster[Number(missing)-1];
-            if(!player)return toast('Select a number from this court roster.','error');
-            body.player_id=player.id;
-          }
-          body.reason=prompt('Enter the reason for skipping this call.');
-          if(!body.reason?.trim())return;
-        }
-        else if(!confirm('Skip the unstarted group and pause all four players?'))return;
-      }
-      b.disabled=true;api(url,{method:'POST',body:body}).then(function(){toast('Open Play queue updated.','success');return refresh();}).catch(function(e){toast(e.message,'error');}).finally(function(){b.disabled=false;});
-    });
-    host.addEventListener('click',async function(ev){
-      var b=ev.target.closest('[data-paddle-action]');
-      if(!b||b.disabled||!live?.rack)return;
-      var action=b.dataset.paddleAction,body={};
-      if(action==='group_create'){
-        body.player_ids=$$('[data-paddle-member]:checked',root).map(x=>Number(x.value));
-        if(body.player_ids.length!==4)return toast('Select exactly four ready paddles.','error');
-      }
-      if(b.dataset.group)body.group_id=Number(b.dataset.group);
-      if(b.dataset.player)body.player_id=Number(b.dataset.player);
-      if(b.dataset.position)body.position=Number(b.dataset.position);
-      if(b.dataset.court){body.court_id=Number(b.dataset.court);body.game_id=Number(b.dataset.game);}
-      if(action==='correct_score'){
-        var score=opContestScores(true);
-        if(!score)return;
-        if(!/^\d{1,2}$/.test(score.score_a)||!/^\d{1,2}$/.test(score.score_b))return toast('Enter scores from 0 to 99.','error');
-        body.score_a=Number(score.score_a);body.score_b=Number(score.score_b);
-      }
-      body.reason=prompt('Enter the reason for this paddle rack action.');
-      if(!body.reason?.trim())return;
-      b.disabled=true;
-      try {
-        await api(base+'/paddle/'+action,{method:'POST',body:body});
-        if(action==='group_create')$$('[data-paddle-member]:checked',root).forEach(x=>{x.checked=false;});
-        await refresh();
-        toast('Paddle rack updated.','success');
-      }catch(error){toast(error.message,'error');}
-      finally{b.disabled=false;}
-    });
-    host.addEventListener('click',async function(ev){
-      var b=ev.target.closest('[data-op-contest-action]');
-      if(!b||b.disabled||!live)return;
-      var action=b.dataset.opContestAction, subject=Number(b.dataset.opSubject), body={};
-      if(action==='start'){
-        if(!prepared?.fingerprint)return;
-        body={fingerprint:prepared.fingerprint,target:prepared.target,confirm:$('#op-contest-confirm-format',host).checked,
-          accept_tie_rule:$('#op-contest-confirm-format',host).checked,confirm_prizes:!!$('#op-contest-confirm-prizes',host)?.checked};
-      }
-      if(action==='change-quota'){
-        var expected=Number(live.contest.locked_target);
-        return modal({title:'Change locked contest quota',confirmText:'Validate and apply',cancelText:'Cancel',
-          body:'<p>Current quota is <strong>'+expected+' games per player</strong>. Completed scores are preserved. PIKOL checks that the remaining matches fit the roster, court reservations and remaining session time before applying the change.</p>'+
-            '<div class="field"><label class="label" for="op-contest-new-target">Games Per Player</label><input class="input" id="op-contest-new-target" type="number" inputmode="numeric" min="1" max="96" step="1" value="'+expected+'"></div>'+
-            '<div class="field"><label class="label" for="op-contest-quota-reason">Reason for the audit log</label><textarea class="textarea" id="op-contest-quota-reason" minlength="3" maxlength="500"></textarea></div>'+
-            '<label><input type="checkbox" id="op-contest-quota-confirm"> I approve changing the quota for the entire locked roster.</label>',
-          onConfirm:async function(dialog){
-            var quota=PikolOpenPlay.readInteger($('#op-contest-new-target',dialog));
-            var reason=$('#op-contest-quota-reason',dialog).value.trim();
-            if(quota===expected)throw Error('Enter a different games-per-player quota.');
-            if(reason.length<3)throw Error('Enter a reason of 3–500 characters for the audit.');
-            if(!$('#op-contest-quota-confirm',dialog).checked)throw Error('Confirm the quota change for the locked roster.');
-            await api('/api/admin/open-play/'+id+'/contest/change-quota',{method:'POST',body:{games_per_player:quota,expected_target:expected,reason:reason,confirm:true}});
-            await refresh();
-            loadOpenPlay();
-            toast('Contest quota updated.','success');
-          }});
-      }
-      if(action==='finalize'&&!confirm('Publish and lock the official Top 3 and standings?'))return;
-      if(['pause','resume','withdraw','return','requeue','reschedule','extend','correct','reopen','payout','reverse'].includes(action)){
-        var reason=prompt(action==='reverse'?'Confirm actual payout reversal and enter a note:':'Enter a reason or payout note for the audit:');
-        if(!reason)return;
-        body.reason=reason;
-      }
-      if(['withdraw','return'].includes(action))body.player_id=subject;
-      if(['correct','requeue','reschedule'].includes(action))body.game_id=subject;
-      if(action==='correct'){var score=opContestScores(true);if(!score)return;Object.assign(body,score);}
-      if(action==='extend'){body.end_time=prompt('New end time (Manila, HH:MM):',live.event.end_time||'');if(!body.end_time)return;}
-      if(action==='reschedule'){
-        var court=prompt('Enter a reserved court ID: '+live.courts.map(c=>c.id+' = '+c.name).join(', '));
-        if(!court)return;body.court_id=Number(court);
-      }
-      if(action==='payout'||action==='reverse'){body.rank=subject;body.notes=body.reason;body.status=action==='payout'?'paid':'pending';action='payout';}
-      b.disabled=true;
-      try{
-        if(action==='results'){
-          var canvas=await PikolOpenPlay.poster(live.event,live.contest.official,opPosterBrand());
-          PikolOpenPlay.download(canvas,'pikol-official-results-'+id+'.png');
-          return;
-        }
-        var output=await api('/api/admin/open-play/'+id+'/contest/'+action,{method:'POST',body:body});
-        prepared=action==='prepare'?output:null;
-        if(action==='prepare'){renderPreview();$('#op-contest-preview',host).scrollIntoView({block:'nearest'});}
-        else {await refresh();loadOpenPlay();toast('Contest updated.','success');}
-      }catch(error){toast(error.message||'Contest operation failed.','error');}
-      finally{b.disabled=false;}
-    });
-    function updateIfIdle(){
-      if(!loading&&!prepared&&!host.querySelector('button:disabled')&&$('#modal-root').lastElementChild===host)refresh();
-    }
-    function liveChange(ev){if(Number(ev.detail?.entityId)===Number(id))updateIfIdle();}
-    document.addEventListener('pikol-openplay-live',liveChange);
-    refresh();var timer=setInterval(function(){
-      if(!host.isConnected){clearInterval(timer);document.removeEventListener('pikol-openplay-live',liveChange);return;}
-      updateIfIdle();
-    },12000);
-  }
-
   /* ---------- boot ---------- */
   function showApp() {
     // V95: only a live modal may retain an Admin body scroll lock/inert state.

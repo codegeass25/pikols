@@ -1,24 +1,23 @@
-const CACHE = 'pikol-v126-checkout-assets';
+const CACHE = 'pikol-v129-venue-highlight';
 const SHELL = [
-  './booking-premium.css?v=120-venue-booking','./venue-booking.css?v=126-checkout-assets','./venue-ui.js?v=120-venue-booking','./venue-matrix.js?v=126-checkout-assets','./booking-purpose.js?v=126-checkout-assets','./booking-purpose.css?v=126-checkout-assets','./admin-premium.css?v=120-venue-booking','./venue-admin.js?v=72-venue-booking','./openplay-contest.js?v=120-venue-booking',
-  './openplay-upgrades.js?v=119-openplay-groups-history-20261112','./openplay-upgrades.css?v=119-openplay-groups-history-20261112',
+  './booking-premium.css?v=120-venue-booking','./venue-booking.css?v=129-venue-highlight','./venue-ui.js?v=120-venue-booking','./venue-matrix.js?v=129-venue-highlight','./booking-purpose.js?v=127-accountless','./booking-purpose.css?v=127-accountless','./admin-premium.css?v=127-accountless','./venue-admin.js?v=127-accountless',
+  './accountless-checkout.js?v=1','./accountless-checkout.css?v=1','./openplay-upgrades.js?v=accountless-1','./openplay-upgrades.css?v=accountless-1','./openplay-poster.js?v=accountless-1',
   // Current HTML imports use these URLs. Keep their exact query versions in
   // the public allow-list so a fresh offline shell can load its real runtime.
   './occasion-promotions.css?v=83','./venue-ui.js?v=71','./mobile-fit.css?v=126-checkout-assets',
-  './admin-premium.css?v=119-openplay-groups-history-20261112','./styles.css?v=119-openplay-groups-history-20261112','./admin-premium.css?v=106-registration-receipts','./client-upgrades.css?v=56-android-native-scroll',
-  './tournament-premium.js?v=74-system-audit','./venue-booking.css?v=89-responsive-v43','./mobile-fit.css?v=75-mobile-fit',
+  './styles.css?v=119-openplay-groups-history-20261112','./client-upgrades.css?v=56-android-native-scroll',
+  './mobile-fit.css?v=75-mobile-fit',
   './occasion-promotions.css?v=86-safe-remove','./occasion-admin.js?v=86-safe-remove',
   './mobile-fit.css?v=95-android-admin-global-scroll',
-  './venue-booking.css?v=91-android-events-date-nav','./venue-ui.js?v=81-attendance-lock','./venue-matrix.js?v=92-event-labels','./venue-admin.js?v=71',
+  './venue-ui.js?v=81-attendance-lock',
   './assets/promo-qr/official-website-master.png?v=107-official-logo-20261102','./assets/promo-qr/official-website-qr-logo.png?v=107-official-logo-20261102',
   './assets/promo-qr/booking-site-master.png?v=107-official-logo-20261102','./assets/promo-qr/booking-site-qr-logo.png?v=107-official-logo-20261102','./assets/promo-qr/tournament-registration-master.png?v=107-official-logo-20261102','./assets/promo-qr/tournament-registration-qr-logo.png?v=107-official-logo-20261102','./assets/promo-qr/open-play-registration-master.png?v=107-official-logo-20261102','./assets/promo-qr/open-play-registration-qr-logo.png?v=107-official-logo-20261102',
-  './event-carousel.js?v=90-event-peek','./event-carousel.css?v=90-event-peek','./tournament-premium.js?v=91-android-events-date-nav','./tournament-command.js?v=67','./tournament-premium.css?v=67','./scoring-premium.css?v=67','./scoring-premium.js?v=75-mobile-fit',
+  './event-carousel.js?v=90-event-peek','./event-carousel.css?v=90-event-peek','./tournament-premium.js?v=127-accountless','./tournament-command.js?v=67','./tournament-premium.css?v=67','./scoring-premium.css?v=67','./scoring-premium.js?v=129-venue-highlight',
   './range-availability.js?v=56-android-native-scroll','./client-upgrades.css?v=91-android-events-date-nav',
   './universal-responsive.css?v=101-responsive-v2-rotation-20261015',
-  './openplay-smart.css?v=121-mobile-open-play','./openplay-contest.js?v=119-openplay-groups-history-20261112',
-  './registration-guide.js?v=113-registration-guide',
-  './password-recovery.js?v=110-paddle-recovery-20261105','./counter-bookings.js?v=116-admin-upgrades','./counter-bookings.css?v=116-admin-upgrades','./index.html','./admin.html','./scoring.html','./styles.css','./cards.js','./tournament-view.js','./config.js','./qr-lite.js?v=67','./qr-decoder.js?v=67','./promo-qr.js?v=107-official-logo-20261102','./promo-qr.css?v=67',
-  './admin-premium.css?v=92-fraud-android','./admin-premium.css','./admin-charts.js','./admin-charts.js?v=80-venue-labels','./booking-premium.css?v=106-registration-receipts','./booking-premium.css','./assets/booking/maps-pin.svg','./assets/booking/hero-court.jpg','./assets/booking/court-01.jpg','./assets/booking/court-02.jpg','./assets/booking/court-03.jpg',
+  './registration-guide.js?v=127-accountless',
+  './counter-bookings.js?v=127-accountless','./counter-bookings.css?v=116-admin-upgrades','./index.html','./admin.html','./scoring.html','./styles.css','./cards.js','./tournament-view.js','./config.js','./qr-lite.js?v=67','./qr-decoder.js?v=67','./promo-qr.js?v=107-official-logo-20261102','./promo-qr.css?v=67',
+  './admin-charts.js','./admin-charts.js?v=80-venue-labels','./booking-premium.css?v=106-registration-receipts','./booking-premium.css','./assets/booking/maps-pin.svg','./assets/booking/hero-court.jpg','./assets/booking/court-01.jpg','./assets/booking/court-02.jpg','./assets/booking/court-03.jpg',
   './assets/booking/community.jpg','./assets/booking/membership.jpg','./assets/defaults/venue-default.webp','./assets/defaults/court-default.webp',
   './manifest.json?v=73','./admin-manifest.json?v=73','./scoring-manifest.json?v=73','./icons/wenjelly-v73-192.png','./icons/wenjelly-v73-512.png','./icons/wenjelly-v73-maskable-192.png','./icons/wenjelly-v73-maskable-512.png','./icons/wenjelly-v73-apple.png'
 ];
@@ -49,7 +48,8 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   // API/private/realtime data must never be served from a PWA cache.
-  if (event.request.headers.has('Authorization') || /\/(?:api|branding|socket\.io)(?:\/|$)/.test(url.pathname)) return;
+  if (['Authorization','X-Checkout-Token','X-Tracking-Token'].some(header=>event.request.headers.has(header)) ||
+      /\/(?:api|branding|socket\.io)(?:\/|$)/.test(url.pathname)) return;
 
   const scopePath = new URL(self.registration.scope).pathname;
   const page = ['index.html','admin.html','scoring.html'].find(name => url.pathname === scopePath + name) || (url.pathname === scopePath ? 'index.html' : null);
