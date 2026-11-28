@@ -45,6 +45,41 @@
 .checkout-hold-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border:1px solid rgba(132,204,22,.45);background:linear-gradient(135deg,rgba(236,252,203,.92),rgba(255,255,255,.96));border-radius:16px;margin:0 0 16px;color:#17310c}.checkout-hold-banner strong{display:block}.checkout-hold-copy{display:grid;gap:3px}.checkout-hold-count{font-variant-numeric:tabular-nums;font-size:1.5rem;font-weight:900;letter-spacing:.02em;white-space:nowrap}.checkout-hold-banner.is-expired{border-color:rgba(220,38,38,.35);background:#fff1f2;color:#881337}.slot.state-held,.slot.state-pending{opacity:.78}.slot.state-held .slot-state{font-weight:800}.payment-dialog .modal-foot .btn-primary[disabled]{opacity:.55;cursor:not-allowed}
 </style>
 
+<style id="booking-payment-qr-style">
+.player-app .booking-payment-host .official-payment-qr-wrap {
+  box-sizing: border-box;
+  width: min(280px, 100%);
+  aspect-ratio: auto;
+  color: #1a2631;
+}
+.player-app .booking-payment-host .official-payment-qr {
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  object-fit: contain;
+  margin-inline: auto;
+}
+.player-app .booking-payment-host .official-payment-qr[hidden] { display: none; }
+.player-app .booking-payment-host .official-payment-qr-note a { color: inherit; text-decoration: underline; }
+body.player-app .booking-payment-host > .payment-dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.player-app .booking-payment-host :is(.modal-head, .modal-foot) { flex: none; }
+.player-app .booking-payment-host .modal-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .player-app .booking-payment-host .payment-layout { grid-template-columns: minmax(0, 1fr); margin: 0; }
+  .player-app .booking-payment-host .payment-sidebar { display: none; }
+  .player-app .booking-payment-host .payment-content { padding: 0; }
+  .player-app .booking-payment-host .official-payment-qr { max-height: min(320px, calc(100dvh - 180px)); }
+}
+</style>
+
 <style id="pikol-court-carousel-v35">
 /* V35 FINAL: compact native-like court carousel on phone/tablet.
    The carousel track moves; the document itself never scrolls sideways. */
@@ -1871,7 +1906,35 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   }
   function officialPaymentQr(m){
     if(!m)return '';
-    return m.qr_url?'<div class="payment-qr-wrap"><img src="'+esc(assetUrl(m.qr_url))+'" alt="Official '+esc(m.label||'payment')+' QR code"></div>':'<p class="tiny muted">QR Code not configured. Use the account details below.</p>';
+    return m.qr_url?'<div class="payment-qr-wrap official-payment-qr-wrap"><img class="official-payment-qr" src="'+esc(assetUrl(m.qr_url))+'" alt="Official '+esc(m.label||'payment')+' QR code"></div>':'<p class="tiny muted">QR Code not configured. Use the account details below.</p>';
+  }
+  function prepareBookingQr(host, panel) {
+    var qr=$('.official-payment-qr',panel);
+    if(!qr)return;
+    var wrap=qr.parentElement,body=$('.modal-body',host);
+    function reveal(){
+      requestAnimationFrame(function(){
+        if(!wrap.isConnected)return;
+        // Android uses the backdrop as its native scroll region.
+        var scroller=getComputedStyle(body).overflowY==='auto'?body:host;
+        var top=scroller.getBoundingClientRect().top;
+        var footerTop=$('.modal-foot',host).getBoundingClientRect().top;
+        var visibleHeight=Math.min(scroller.clientHeight,footerTop-top);
+        var offset=wrap.getBoundingClientRect().top-top;
+        if(offset>=0&&offset+wrap.offsetHeight<=visibleHeight)return;
+        scroller.scrollTop+=offset-Math.max(0,(visibleHeight-wrap.offsetHeight)/2);
+      });
+    }
+    function unavailable(){
+      qr.hidden=true;
+      wrap.insertAdjacentHTML('beforeend','<p class="s official-payment-qr-note" role="status">The QR image could not load. <a href="'+esc(qr.src)+'" target="_blank" rel="noopener noreferrer">Open the official QR</a> or use the account details below.</p>');
+      reveal();
+    }
+    if(qr.complete){if(qr.naturalWidth)reveal();else unavailable();}
+    else {
+      qr.addEventListener('load',reveal,{once:true});
+      qr.addEventListener('error',unavailable,{once:true});
+    }
   }
   function otherPaymentOptions(m){return m&&Array.isArray(m.options)?m.options.filter(function(o){return o&&o.enabled!==false;}):[];}
   function otherPaymentOptionsPanel(m,prefix){
@@ -1918,8 +1981,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     function stopTicker(){if(holdTicker){clearInterval(holdTicker);holdTicker=null;}}
     function release(){stopTicker();if(!sourceBtn||submitted)return;delete sourceBtn.dataset.paymentDialogOpen;sourceBtn.disabled=false;sourceBtn.textContent=sourceBtn.dataset.originalText||'Pay';delete sourceBtn.dataset.originalText;}
     var localBooking = myBookings.filter(function (x) { return x.id === Number(bookingId); })[0]; if (!localBooking){release();return;}
-    Promise.all([(PAYCFG ? Promise.resolve(PAYCFG) : loadPayCfg()),api('/api/bookings/'+bookingId+'/hold',{method:'POST'})]).then(function (parts) {
-      var b=parts[1];
+    loadPayCfg().then(function(){return api('/api/bookings/'+bookingId+'/hold',{method:'POST'});}).then(function (b) {
       for(var k in b)localBooking[k]=b[k];
       var fullFee = Number(b.amount || 0), creditUsed=Number(b.credit_used||0), fee = Math.max(0,fullFee-creditUsed);
       if(!fee){release();toast('This booking is already fully covered by PIKOL Credit.','info');loadPikolCredit();return;}
@@ -1927,7 +1989,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       var expiry=Date.parse(b.hold_expires_at||''), serverNow=Date.parse(b.server_now||''), offset=isFinite(serverNow)?serverNow-Date.now():0;
       if(!isFinite(expiry)){release();toast('The payment hold could not be started. Please choose the time again.','error');return;}
       var options = (PAYCFG.methods || []).map(function (m) { return '<option value="' + esc(m.key) + '"'+(m.available===false?' disabled':'')+'>' + esc(m.label) + (m.available===false?' · setup incomplete':'') + '</option>'; }).join('');
-      var dlg = modal({ title:'Full booking payment', locked:true, wide:true,onClose:release,
+      var dlg = modal({ title:'Full booking payment', locked:true, wide:true,initialFocus:'.modal-head [data-close]',onClose:release,
         body:window.PikolVenueUI.segmentsHtml(b,{humanTime,money})+'<div class="checkout-hold-banner" id="pm-hold-banner"><div class="checkout-hold-copy"><strong>Time slot temporarily held</strong><span class="tiny">'+esc(b.court_name)+' · '+humanDate(b.booking_date)+' · '+window.PikolVenueUI.timeLabel(b,{humanTime})+'</span></div><span class="checkout-hold-count" id="pm-hold-count">--:--</span></div><div class="payment-checkout"><div class="payment-summary-card"><span class="eyebrow">'+esc(b.booking_purpose&&b.booking_purpose!=='just_playing'?window.PikolBookingPurpose.label(b.booking_purpose):'BOOKING')+'</span><strong class="num">'+esc(b.reference)+'</strong><div>'+esc(b.court_name)+' · '+humanDate(b.booking_date)+' · '+window.PikolVenueUI.timeLabel(b,{humanTime})+'</div>'+bookingFeeLines(b)+(creditUsed>0?'<div class="payment-total"><span>PIKOL Credit</span><strong>−'+esc(money(creditUsed))+'</strong></div>':'')+'<div class="payment-total"><span>Amount to pay</span><strong>'+esc(money(fee))+'</strong></div></div>'+
           '<div class="field"><label class="label" for="pm-method">Payment method</label><select class="select" id="pm-method">'+options+'</select></div><div id="pm-details"></div></div>',
         confirmText:'Submit payment', cancelText:'CANCEL BOOKING / RELEASE SLOT',
@@ -1959,7 +2021,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
         var secs=Math.ceil(remaining/1000),min=Math.floor(secs/60),sec=secs%60;if(count)count.textContent=String(min).padStart(2,'0')+':'+String(sec).padStart(2,'0');
       }
       tick();if(!holdExpired)holdTicker=setInterval(tick,250);
-      function sync(){ var info=methodInfo(sel.value); $('#pm-details',host).innerHTML=manualMethodPanel(info); if(info&&info.key==='other')bindOtherPaymentChoices($('#pm-details',host),'pm'); var f=$('#pm-receipt',host); if(f)f.onchange=function(){var file=this.files&&this.files[0],box=$('#pm-receipt-preview',host);if(!file||!box)return;var rr=new FileReader();rr.onload=function(){box.classList.remove('hidden');box.innerHTML='<img src="'+rr.result+'" alt="Receipt preview" /><span>'+esc(file.name)+'</span>';};rr.readAsDataURL(file);}; }
+      function sync(){
+        var info=methodInfo(sel.value),panel=$('#pm-details',host);
+        panel.innerHTML=manualMethodPanel(info);
+        if(info&&info.key==='other')bindOtherPaymentChoices(panel,'pm');
+        prepareBookingQr(host,panel);
+        var f=$('#pm-receipt',panel);
+        if(f)f.onchange=function(){var file=this.files&&this.files[0],box=$('#pm-receipt-preview',panel);if(!file||!box)return;var rr=new FileReader();rr.onload=function(){box.classList.remove('hidden');box.innerHTML='<img src="'+rr.result+'" alt="Receipt preview" /><span>'+esc(file.name)+'</span>';};rr.readAsDataURL(file);};
+      }
       sel.onchange=sync; sync();
     }).catch(function(e){release();toast(e.message,'warning');if(/time range|time slot|processing|secured|expired/i.test(e.message||''))loadAvailability();});
   }
