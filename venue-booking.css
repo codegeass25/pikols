@@ -372,6 +372,9 @@ body.admin-app #venue-pricing-editor .vg-pricing-table{min-width:0}
 .vg-schedule-section {
   --vg-available: #eef3f7;
   --vg-reserved: #e3eaf1;
+  --vg-booked-chip: #dce8f2;
+  --vg-booked-edge: #9db6ce;
+  --vg-booked-label: #2d4f6b;
   --vg-rate: #244564;
   --vg-muted: #4e6578;
   --vg-hosted: #256385;
@@ -389,6 +392,9 @@ body.admin-app #venue-pricing-editor .vg-pricing-table{min-width:0}
 [data-theme="dark"] .vg-schedule-section {
   --vg-available: #283947;
   --vg-reserved: #354553;
+  --vg-booked-chip: #2c465d;
+  --vg-booked-edge: #577891;
+  --vg-booked-label: #e2effb;
   --vg-rate: #d1e4f3;
   --vg-muted: #adc1d1;
   --vg-hosted: #9cceef;
@@ -464,6 +470,81 @@ button.vg-cell:active, button.vg-reservation:active { transform: scale(.98); }
 .vg-booking-details div:last-child { border-bottom: 0; }
 .vg-booking-details dd { margin: 0; font-weight: 650; }
 .vg-quick-checkout, .vg-venue-carousel-controls, .vg-price-compact { display: none; }
+@media(min-width:768px) {
+  body.player-app .pikol-v72-layout {
+    width: min(100%, 1240px);
+    margin-inline: auto;
+  }
+  #tab-book .vg-schedule-section {
+    --vg-desktop-time-width: 78px;
+    --vg-desktop-court-width: 156px;
+    --vg-desktop-grid-width: calc(var(--vg-desktop-time-width) + var(--vg-courts, 4) * var(--vg-desktop-court-width) + 2px);
+    box-sizing: border-box;
+    width: min(100%, max(500px, calc(var(--vg-desktop-grid-width) + 50px)));
+    margin-inline: auto;
+  }
+  #tab-book .vg-schedule-section > .vg-section-head {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+  #tab-book .vg-schedule-section .vg-date-host {
+    flex: 0 1 auto;
+    width: min(100%, 272px);
+  }
+  #tab-book .vg-schedule-help { text-align: center; }
+  #tab-book .vg-schedule-section .vg-legend { justify-content: center; }
+  #tab-book .vg-matrix-scroll {
+    box-sizing: border-box;
+    width: min(100%, var(--vg-desktop-grid-width));
+    margin-inline: auto;
+  }
+  #tab-book .vg-matrix {
+    --vg-time-width: var(--vg-desktop-time-width);
+    min-width: calc(var(--vg-time-width) + var(--vg-courts) * 122px);
+  }
+  #tab-book .vg-matrix .vg-time {
+    padding-inline: 3px;
+    text-align: center;
+  }
+  #tab-book .vg-court-header {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+  #tab-book .vg-matrix .vg-reservation {
+    align-items: center;
+    text-align: center;
+  }
+  #tab-book .vg-reservation-booking {
+    --range-edge: var(--vg-booked-edge);
+    gap: 5px;
+    padding-block: 3px;
+  }
+  #tab-book .vg-reservation-booking strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--vg-booked-chip);
+    color: var(--vg-booked-label);
+    font-size: .72rem;
+    line-height: 1;
+  }
+  #tab-book .vg-reservation-booking strong::before {
+    content: '';
+    flex: 0 0 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  #tab-book .vg-reservation-booking:focus-visible {
+    outline: 3px solid var(--vg-booked-label);
+    outline-offset: -3px;
+  }
+  #tab-book .vg-selection-live { text-align: center; }
+}
 @media(max-width:767px) {
   .vg-quick-checkout:not([hidden]) { position: fixed; z-index: 37; inset-inline: 12px; bottom: calc(var(--mobile-nav-h, 62px) + env(safe-area-inset-bottom) + 13px); display: flex; gap: 8px; justify-content: space-between; align-items: center; padding: 7px 8px 7px 12px; color: var(--text-primary); background: var(--surface); border: 1px solid var(--border); border-radius: 13px; box-shadow: var(--shadow-md); }
   .vg-quick-checkout span { font-size: .78rem; font-weight: 650; }

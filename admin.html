@@ -90,7 +90,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
 <link rel="stylesheet" href="tournament-premium.css?v=67" />
 <script src="tournament-premium.js?v=74-system-audit"></script>
 <script src="tournament-command.js?v=67"></script>
-<link rel="stylesheet" href="venue-booking.css?v=121-mobile-open-play">
+<link rel="stylesheet" href="venue-booking.css?v=122-desktop-grid">
 <script src="venue-ui.js?v=120-venue-booking"></script>
 <script src="venue-admin.js?v=72-venue-booking"></script>
 <link rel="stylesheet" href="mobile-fit.css?v=95-android-admin-global-scroll" />
@@ -4462,7 +4462,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
   };
 
   /* ---------- In-Charge PWA push ---------- */
-  var ADMIN_SW_VERSION='121-mobile-open-play';
+  var ADMIN_SW_VERSION='122-desktop-grid';
   var PUSH_PREP={reg:null,publicKey:null,serverStatus:null,ready:false,error:null,promise:null};
   function b64ToUint8(s){s=String(s||'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var raw=atob(s),a=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);return a;}
   function bytesEqual(a,b){if(!a||!b)return false;var x=new Uint8Array(a),y=new Uint8Array(b);if(x.length!==y.length)return false;for(var i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true;}
