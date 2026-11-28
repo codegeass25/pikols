@@ -211,8 +211,8 @@ body.admin-app.role-ready #view-app{visibility:visible}
             <div class="row wrap bookings-filters">
               <select class="select" id="bk-venue" aria-label="Booking venue"><option value="">All venues</option></select><input class="input" id="bk-q" aria-label="Search bookings" placeholder="Search name, email, reference" style="min-width:220px" />
               <select class="select" id="bk-status" aria-label="Booking status" style="min-width:150px">
-                <option value="all" selected>All statuses</option>
-                <option value="checkout_hold">Awaiting payment</option><option value="payment_submitted">Payment under review</option><option value="pending_approval">Pending approval</option><option value="confirmed">Confirmed</option><option value="expired">Expired checkout</option><option value="pending_payment">Payment required</option><option value="completed">Completed</option>
+                <option value="all">All statuses</option>
+                <option value="checkout_hold">Awaiting payment</option><option value="payment_submitted">Payment under review</option><option value="pending_approval">Pending approval</option><option value="confirmed" selected>Confirmed</option><option value="expired">Expired checkout</option><option value="pending_payment">Payment required</option><option value="completed">Completed</option>
                 <option value="cancelled">Cancelled</option>
               </select>
               <select class="select" id="bk-purpose" aria-label="Booking purpose">
@@ -2667,7 +2667,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
   $('#bk-clear').onclick = function () {
     $('#bk-venue').value = '';
     $('#bk-q').value = '';
-    $('#bk-status').value = 'all';
+    $('#bk-status').value = defaultBookingStatus();
     $('#bk-purpose').value = '';
     $('#bk-date').value = '';
     syncDateDisplay('bk-date', 'bk-date-display', 'MM/DD/YY');
@@ -2766,6 +2766,8 @@ body.admin-app.role-ready #view-app{visibility:visible}
     });
   }
   var BOOKING_WINDOW='today';
+  var bookingsRequest=0;
+  function defaultBookingStatus(){return BOOKING_WINDOW==='today'?'confirmed':'all';}
   function bookingToday(){return new Intl.DateTimeFormat('en-CA',{timeZone:BRAND.facility_timezone||'Asia/Manila'}).format(new Date());}
   function loadBookingSummary(){
     var host=$('#booking-summary-stats');
@@ -2775,12 +2777,19 @@ body.admin-app.role-ready #view-app{visibility:visible}
   }
   $('[data-booking-window]').parentElement.addEventListener('click',function(event){
     var button=event.target.closest('[data-booking-window]');if(!button)return;
-    BOOKING_WINDOW=button.dataset.bookingWindow;
+    if(BOOKING_WINDOW!==button.dataset.bookingWindow){
+      BOOKING_WINDOW=button.dataset.bookingWindow;
+      $('#bk-status').value=defaultBookingStatus();
+    }
     $$('[data-booking-window]').forEach(b=>{var selected=b===button;b.setAttribute('aria-pressed',String(selected));b.classList.toggle('btn-primary',selected);b.classList.toggle('btn-outline',!selected);});
     $('#bk-date').value='';syncDateDisplay('bk-date','bk-date-display','MM/DD/YY');loadBookings();
   });
   function loadBookings() {
-    if(!isAdmin())BOOKING_WINDOW='today';
+    var request=++bookingsRequest;
+    if(!isAdmin()&&BOOKING_WINDOW!=='today'){
+      BOOKING_WINDOW='today';
+      $('#bk-status').value=defaultBookingStatus();
+    }
     if(window.PikolCounter){
       $('#btn-new-booking').hidden=!PikolCounter.can(USER,'walk_in')&&!PikolCounter.can(USER,'extension');
     }
@@ -2796,7 +2805,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
     }
     if($('#bk-venue').options.length===1)fillVenueFilters().catch(function(){});
     var p = new URLSearchParams();
-    var selectedStatus = $('#bk-status').value || 'all';
+    var selectedStatus = $('#bk-status').value || defaultBookingStatus();
     if ($('#bk-q').value.trim()) p.set('q', $('#bk-q').value.trim());
     if (selectedStatus !== 'all') p.set('status', selectedStatus);
     if ($('#bk-purpose').value) p.set('booking_purpose', $('#bk-purpose').value);
@@ -2811,6 +2820,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
     var courtsReady=staffCan('confirm_bookings')&&!COURTS.length?
       api('/api/courts').then(function(rows){COURTS=rows||[];}):Promise.resolve();
     return Promise.all([api('/api/admin/bookings?' + p.toString()),courtsReady]).then(function (results) {
+      if(request!==bookingsRequest)return;
       var rows=results[0];
       BOOKINGS = rows;
       var confirmedView = false;
@@ -2833,7 +2843,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
           ? rows.map(bookingRowHtml).join('')
           : bookingEmptyRow('No bookings found', 'Try a different filter.');
       }
-    }).catch(function (e) { toast(e.message, 'error'); });
+    }).catch(function (e) { if(request===bookingsRequest)toast(e.message, 'error'); });
   }
 
   document.addEventListener('click', function (e) {
