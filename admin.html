@@ -998,7 +998,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
 
 <script src="openplay-poster.js?v=133-event-poster"></script>
 <script src="openplay-upgrades.js?v=accountless-1"></script>
-<link rel="stylesheet" href="openplay-upgrades.css?v=accountless-1">
+<link rel="stylesheet" href="openplay-upgrades.css?v=137-staff-checkout-mobile">
 <link rel="stylesheet" href="counter-bookings.css?v=116-admin-upgrades">
 <script src="counter-bookings.js?v=136-am-pm-labels"></script>
 <script src="qr-lite.js?v=67"></script>
@@ -4385,10 +4385,16 @@ body.admin-app.role-ready #view-app{visibility:visible}
   }
 
   async function confirmOpenPlayStatus(event,status) {
+    function restoreActionFocus() {
+      if (current!=='openplay' || String(OP_REGS_OPEN)!==String(event.id) || document.activeElement!==document.body || $('#modal-root').children.length) return;
+      var box=$('#op-registrations');
+      ($('[data-op-panel-action="'+CSS.escape(status)+'"]',box)||$('#op-regs-close',box))?.focus({preventScroll:true});
+    }
     if(status==='cancelled'){
       var preview=await api('/api/admin/open-play/'+event.id+'/cancellation-preview');
       var pending=Number(preview.pending_payment_reviews||0);
       return modal({title:'Cancel '+event.title,confirmText:'Cancel event',cancelText:'Back',danger:true,
+        onClose:restoreActionFocus,
         body:'<div class="field"><label class="label" for="op-cancel-reason">Cancellation reason</label><textarea class="textarea" id="op-cancel-reason" maxlength="500"></textarea></div>'+
           '<p>'+Number(preview.affected||0)+' active registrations · '+Number(preview.funded_players||0)+' funded players · '+esc(money(preview.credit_to_issue||0))+' PIKOL Credit to issue.</p>'+
           (pending?'<p class="alert alert-danger">Review or reject '+pending+' payment submissions before cancelling.</p>':''),
@@ -4404,6 +4410,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
     if(!label)return;
     return modal({title:label,confirmText:label,cancelText:'Back',
       body:'<p>'+esc(event.title)+'</p>',
+      onClose:restoreActionFocus,
       onConfirm:function(){return saveOpenPlayStatus(event,status);}});
   }
 
@@ -4541,21 +4548,31 @@ body.admin-app.role-ready #view-app{visibility:visible}
       var event=OP_CACHE.find(function(e){return String(e.id)===String(id);});
       var active=event?.management_bucket!=='history';
       var canManage=staffCan('manage_open_play');
-      function action(label,value){return '<button type="button" class="btn btn-outline btn-sm" data-op-panel-action="'+value+'">'+label+'</button> ';}
+      var focused=document.activeElement;
+      var panelFocus=!first&&box.contains(focused);
+      var focusKey=panelFocus&&['opPanelAction','opGuestPayment','opReceipt'].find(function(key){return focused.dataset[key]!=null;});
+      function action(label,value){return '<button type="button" class="btn btn-outline btn-sm" data-op-panel-action="'+value+'">'+label+'</button>';}
+      function actionGroup(title,buttons){
+        return buttons?'<section class="op-action-group" aria-label="'+esc(title)+'"><h3>'+esc(title)+'</h3><div class="op-action-grid">'+buttons+'</div></section>':'';
+      }
       box.innerHTML='<section class="section-shell"><div class="section-head"><h2 class="section-title">Manage Open Play · '+esc(event?.title||'')+'</h2>'+
         '<button type="button" class="btn btn-ghost btn-sm" id="op-regs-close">Close</button></div>'+
         (event?'<p>'+esc([event.event_date,event.start_time&&event.end_time?humanTime(event.start_time)+' – '+humanTime(event.end_time):null,event.venue_name,event.court_name].filter(Boolean).join(' · '))+'</p>'+
           '<p>'+esc(PikolOpenPlay.capacitySummary(event))+' · '+Number(event.pending||0)+' pending registration places</p>':'')+
-        '<div class="row op-management-tabs op-print-actions mb-4">'+
-        (isAdmin()&&active&&['draft','published'].includes(event?.status)?action('Direct Book Guests','guests'):'')+
-        (canManage&&active?action('Edit Event','edit'):'')+
-        (event?.published?action('Registration QR','qr')+action('Copy Event Link','copy'):'')+
-        action('Download Participant List','download')+
-        (canManage&&active&&event?.status==='published'?action('Close Registration','closed'):'')+
-        (canManage&&active&&event?.status==='closed'?action('Reopen Registration','published'):'')+
-        (canManage&&active&&event?.status==='draft'?action('Publish Event','published')+action('Delete Draft','delete'):'')+
-        (canManage&&active&&event?.published?action('Hide Event','draft'):'')+
-        (canManage&&active?action('End Event','completed')+action('Cancel Event','cancelled'):'')+
+        '<div class="op-management-actions op-print-actions">'+
+        actionGroup('Event tools',
+          (isAdmin()&&active&&['draft','published'].includes(event?.status)?action('Direct Book Guests','guests'):'')+
+          (canManage&&active?action('Edit Event','edit'):'')+
+          (event?.published?action('Registration QR','qr')+action('Copy Event Link','copy'):'')+
+          action('Download Participant List','download'))+
+        actionGroup('Registration & visibility',
+          (canManage&&active&&event?.status==='published'?action('Close Registration','closed'):'')+
+          (canManage&&active&&event?.status==='closed'?action('Reopen Registration','published'):'')+
+          (canManage&&active&&event?.status==='draft'?action('Publish Event','published'):'')+
+          (canManage&&active&&event?.published?action('Hide Event','draft'):''))+
+        actionGroup('End or cancel',
+          (canManage&&active&&event?.status==='draft'?action('Delete Draft','delete'):'')+
+          (canManage&&active?action('End Event','completed')+action('Cancel Event','cancelled'):''))+
         '</div>'+
         '<div class="table-wrap"><table class="data"><thead><tr><th>Client</th><th>Contact</th><th>Fee</th><th>Payment status</th><th>Registration status</th><th>Code</th><th>Review payment</th></tr></thead><tbody>' +
         (rows.map(function (r) {
@@ -4571,7 +4588,13 @@ body.admin-app.role-ready #view-app{visibility:visible}
               pay&&staffCan('verify_event_payments')?'<button class="btn btn-ghost btn-sm" data-op-receipt="' + pay.id + '">Review</button>' : '<span class="muted">—</span>') + '</td></tr>';
         }).join('') || '<tr><td colspan="7" class="muted">No attendees yet</td></tr>') +
         '</tbody></table></div></section>';
-      $('#op-regs-close').onclick = function () { OP_REGS_OPEN = null; box.classList.add('hidden'); box.innerHTML = ''; };
+      var close=$('#op-regs-close',box);
+      close.onclick = function () {
+        OP_REGS_OPEN = null;
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        $('#openplay-body button[data-op-regs="'+CSS.escape(String(id))+'"]')?.focus();
+      };
       box.onclick = function (ev) {
         var action=ev.target.closest('[data-op-panel-action]')?.dataset.opPanelAction;
         if(action==='guests')return openGuestBookings(id);
@@ -4588,7 +4611,14 @@ body.admin-app.role-ready #view-app{visibility:visible}
         var b = ev.target.closest('[data-op-receipt]');
         if (b) openPaymentModal(b.dataset.opReceipt, function () { loadOpenPlayRegistrations(id); });
       };
-      if(first)box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if(panelFocus){
+        var replacement=focusKey&&$$('button',box).find(function(button){return button.dataset[focusKey]===focused.dataset[focusKey];});
+        (replacement||close).focus({preventScroll:true});
+      }
+      if(first){
+        if(focused?.closest('[data-op-regs]')?.dataset.opRegs===String(id))close.focus({preventScroll:true});
+        box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }).catch(function (e) { toast(e.message, 'error'); });
   }
 
@@ -4776,7 +4806,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
   };
 
   /* ---------- In-Charge PWA push ---------- */
-  var ADMIN_SW_VERSION='136-am-pm-labels';
+  var ADMIN_SW_VERSION='137-staff-checkout-mobile';
   var PUSH_PREP={reg:null,publicKey:null,serverStatus:null,ready:false,error:null,promise:null};
   function b64ToUint8(s){s=String(s||'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var raw=atob(s),a=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);return a;}
   function bytesEqual(a,b){if(!a||!b)return false;var x=new Uint8Array(a),y=new Uint8Array(b);if(x.length!==y.length)return false;for(var i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true;}

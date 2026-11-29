@@ -1,7 +1,7 @@
-const CACHE = 'pikol-v136-am-pm-labels';
+const CACHE = 'pikol-v137-staff-checkout-mobile';
 const SHELL = [
   './booking-premium.css?v=134-booking-event-banner','./venue-booking.css?v=132-upcoming-events','./pikol-time.js?v=136-am-pm-labels','./venue-ui.js?v=136-am-pm-labels','./venue-matrix.js?v=135-phone-schedule-avatar','./booking-purpose.js?v=130-multi-venue','./booking-purpose.css?v=130-multi-venue','./admin-premium.css?v=135-phone-schedule-avatar','./venue-admin.js?v=136-am-pm-labels',
-  './accountless-checkout.js?v=130-multi-venue','./accountless-checkout.css?v=130-multi-venue','./openplay-upgrades.js?v=accountless-1','./openplay-upgrades.css?v=accountless-1','./openplay-poster.js?v=133-event-poster','./assets/booking/openplay-night-court.webp',
+  './accountless-checkout.js?v=130-multi-venue','./accountless-checkout.css?v=130-multi-venue','./openplay-upgrades.js?v=accountless-1','./openplay-upgrades.css?v=137-staff-checkout-mobile','./openplay-poster.js?v=133-event-poster','./assets/booking/openplay-night-court.webp',
   // Current HTML imports use these URLs. Keep their exact query versions in
   // the public allow-list so a fresh offline shell can load its real runtime.
   './occasion-promotions.css?v=83','./venue-ui.js?v=71','./mobile-fit.css?v=126-checkout-assets',
@@ -12,7 +12,7 @@ const SHELL = [
   './venue-ui.js?v=81-attendance-lock',
   './assets/promo-qr/official-website-master.png?v=107-official-logo-20261102','./assets/promo-qr/official-website-qr-logo.png?v=107-official-logo-20261102',
   './assets/promo-qr/booking-site-master.png?v=107-official-logo-20261102','./assets/promo-qr/booking-site-qr-logo.png?v=107-official-logo-20261102','./assets/promo-qr/tournament-registration-master.png?v=107-official-logo-20261102','./assets/promo-qr/tournament-registration-qr-logo.png?v=107-official-logo-20261102','./assets/promo-qr/open-play-registration-master.png?v=107-official-logo-20261102','./assets/promo-qr/open-play-registration-qr-logo.png?v=107-official-logo-20261102',
-  './event-carousel.js?v=90-event-peek','./event-carousel.css?v=90-event-peek','./tournament-premium.js?v=136-am-pm-labels','./tournament-command.js?v=67','./tournament-premium.css?v=67','./scoring-premium.css?v=67','./scoring-premium.js?v=136-am-pm-labels',
+  './event-carousel.js?v=90-event-peek','./event-carousel.css?v=90-event-peek','./tournament-premium.js?v=136-am-pm-labels','./tournament-command.js?v=67','./tournament-premium.css?v=67','./scoring-premium.css?v=67','./scoring-premium.js?v=137-staff-checkout-mobile',
   './range-availability.js?v=56-android-native-scroll','./client-upgrades.css?v=91-android-events-date-nav',
   './universal-responsive.css?v=101-responsive-v2-rotation-20261015',
   './registration-guide.js?v=127-accountless',

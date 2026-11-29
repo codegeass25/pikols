@@ -518,7 +518,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 
 <script src="range-availability.js?v=56-android-native-scroll"></script>
 <script src="openplay-upgrades.js?v=accountless-1"></script>
-<link rel="stylesheet" href="openplay-upgrades.css?v=accountless-1">
+<link rel="stylesheet" href="openplay-upgrades.css?v=137-staff-checkout-mobile">
 <script src="accountless-checkout.js?v=130-multi-venue"></script>
 <link rel="stylesheet" href="accountless-checkout.css?v=130-multi-venue">
 <script src="registration-guide.js?v=127-accountless"></script>
@@ -2515,7 +2515,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   window.addEventListener('appinstalled',function(){setMarked(true);deferredPrompt=null;sync();});
   window.addEventListener('pageshow',sync);document.addEventListener('visibilitychange',function(){if(!document.hidden)sync();});
   if(btn)btn.addEventListener('click',async function(){if(!deferredPrompt)return;btn.disabled=true;try{await deferredPrompt.prompt();var c=await deferredPrompt.userChoice;if(c&&c.outcome==='accepted')setMarked(true);}catch(_){}deferredPrompt=null;btn.disabled=false;sync();});
-  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=136-am-pm-labels',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
+  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=137-staff-checkout-mobile',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
   sync();
 })();
 </script>
