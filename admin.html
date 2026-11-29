@@ -34,7 +34,7 @@ if (/Android/i.test(navigator.userAgent || '')) document.documentElement.classLi
 .admin-app .promo-image-actions .btn{white-space:normal}
 @media(max-width:620px){.admin-app .asset-card.booking-hero-asset{grid-template-columns:minmax(0,1fr)}.admin-app .booking-hero-asset .asset-preview{grid-column:1;grid-row:auto}.admin-app .booking-hero-asset .card-title,.admin-app .booking-hero-asset>p,.admin-app .booking-hero-asset>.input,.admin-app .booking-hero-asset>.row,.admin-app .booking-hero-asset .promo-preview-note{grid-column:1}.admin-app .court-promo-preview{max-height:250px}}
 </style>
-<link rel="stylesheet" href="admin-premium.css?v=127-accountless" />
+<link rel="stylesheet" href="admin-premium.css?v=135-phone-schedule-avatar" />
 
 <style id="pikol-payments-staff-two-card-v1">
 /* Visual-only: fit both existing summary cards across the Payments row for non-ADMIN staff. */
@@ -87,13 +87,14 @@ body.admin-app.role-ready #view-app{visibility:visible}
 </style>
 <link rel="stylesheet" href="client-upgrades.css?v=56-android-native-scroll">
 <script src="range-availability.js?v=56-android-native-scroll"></script>
+<script src="pikol-time.js?v=136-am-pm-labels"></script>
 <link rel="stylesheet" href="tournament-premium.css?v=67" />
-<script src="tournament-premium.js?v=127-accountless"></script>
+<script src="tournament-premium.js?v=136-am-pm-labels"></script>
 <script src="tournament-command.js?v=67"></script>
 <link rel="stylesheet" href="venue-booking.css?v=132-upcoming-events">
-<script src="venue-ui.js?v=130-multi-venue"></script>
+<script src="venue-ui.js?v=136-am-pm-labels"></script>
 <script src="booking-purpose.js?v=130-multi-venue"></script>
-<script src="venue-admin.js?v=127-accountless"></script>
+<script src="venue-admin.js?v=136-am-pm-labels"></script>
 <link rel="stylesheet" href="mobile-fit.css?v=95-android-admin-global-scroll" />
 <link rel="stylesheet" href="universal-responsive.css?v=101-responsive-v2-rotation-20261015" />
 </head>
@@ -918,7 +919,8 @@ body.admin-app.role-ready #view-app{visibility:visible}
             <div class="field"><label class="label" for="s-notify_event_reminder_hours">Event reminders (hours before)</label>
               <input class="input" id="s-notify_event_reminder_hours" data-key="notify_event_reminder_hours" placeholder="48,24" /></div>
             <div class="field"><label class="label" for="s-notify_quiet_hours">Quiet hours</label>
-              <input class="input" id="s-notify_quiet_hours" data-key="notify_quiet_hours" placeholder="22:00-06:00" />
+              <input class="input" id="s-notify_quiet_hours" data-key="notify_quiet_hours" aria-describedby="notify-quiet-hours-hint" />
+              <small class="tiny muted" id="notify-quiet-hours-hint">Enter a range in HH:mm-HH:mm format. Example quiet hours are 10:00 PM to 6:00 AM.</small>
               <span class="field-hint">Messages inside this window are delayed, never dropped. Leave blank to disable.</span></div>
           </div>
           <div class="row wrap">
@@ -998,7 +1000,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
 <script src="openplay-upgrades.js?v=accountless-1"></script>
 <link rel="stylesheet" href="openplay-upgrades.css?v=accountless-1">
 <link rel="stylesheet" href="counter-bookings.css?v=116-admin-upgrades">
-<script src="counter-bookings.js?v=127-accountless"></script>
+<script src="counter-bookings.js?v=136-am-pm-labels"></script>
 <script src="qr-lite.js?v=67"></script>
 <script src="qr-decoder.js?v=67"></script>
 <script src="promo-qr.js?v=107-official-logo-20261102"></script>
@@ -1186,7 +1188,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
   var DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function humanDate(s) { var d = new Date(s + 'T00:00:00'); return DOW[d.getDay()] + ', ' + MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate() + ', ' + d.getFullYear(); }
-  function humanTime(t) { var h = +t.slice(0, 2), ap = h >= 12 ? 'PM' : 'AM'; return ((h % 12) || 12) + ':' + t.slice(3, 5) + ' ' + ap; }
+  function humanTime(t) { return window.PikolTime.format(t) || '—'; }
   function rateWindowLabels(source) {
     source = source || SETTINGS || {};
     var open = source.open_time || '06:00';
@@ -1206,7 +1208,11 @@ body.admin-app.role-ready #view-app{visibility:visible}
     }
     return humanTime(start) + ' – ' + humanTime(end);
   }
-  function stamp(iso) { var d = new Date(iso); return d.toLocaleString(); }
+  var adminClock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+  function stamp(iso) {
+    var d = new Date(iso);
+    return iso && Number.isFinite(d.getTime()) ? d.toLocaleDateString() + ', ' + adminClock.format(d) : '—';
+  }
   function money(v) { return (SETTINGS.currency || '') + ' ' + Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   var STATUS_LABEL = {
     confirmed: 'Confirmed', cancelled: 'Cancelled', completed: 'Completed', no_show: 'No-show',
@@ -1289,11 +1295,11 @@ body.admin-app.role-ready #view-app{visibility:visible}
     var checked = new Date(wall + 'Z');
     if (!Number.isFinite(checked.getTime()) || checked.toISOString().slice(0, 19) !== wall) return '—';
     // Legacy timestamps without an offset retain their recorded wall time.
-    if (!match[4]) return match[1] + ' ' + match[2];
+    if (!match[4]) return match[1] + ' ' + humanTime(match[2]);
     var parsed = new Date(raw.replace(' ', 'T'));
     if (!Number.isFinite(parsed.getTime())) return '—';
     var parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(parsed).reduce(function (out, part) { out[part.type] = part.value; return out; }, {});
-    return parts.year + '-' + parts.month + '-' + parts.day + ' ' + parts.hour + ':' + parts.minute;
+    return parts.year + '-' + parts.month + '-' + parts.day + ' ' + humanTime(parts.hour + ':' + parts.minute);
   }
 
   function loadPayments() {
@@ -1615,6 +1621,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
   });
   function signOutLocal() {
     TOKEN = ''; USER = null; sessionStorage.removeItem('pb_admin_token');
+    leavePlayers();
     ++REG_REQUEST;releaseRegistrationImages();$('#registration-applications-body').innerHTML='';
     if (RT) RT.disconnect();
     COURTS=[]; PLAYERS=[]; BOOKINGS=[]; SETTINGS={};
@@ -1930,6 +1937,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
     var physicalPage = settingsGroup ? 'settings' : page;
     if (!LOADERS[page]) { page = roleHomePage(); settingsGroup = SETTINGS_ROUTES[page] || null; physicalPage = settingsGroup ? 'settings' : page; }
     var allowed=allowedStaffPages(); if(allowed && allowed.indexOf(physicalPage)<0) { page=roleHomePage(); settingsGroup=SETTINGS_ROUTES[page]||null; physicalPage=settingsGroup?'settings':page; }
+    if (current === 'players' && physicalPage !== 'players') leavePlayers();
     current = page;
     PAGES.forEach(function (p) { var el=$('#page-' + p); if(el) el.classList.toggle('hidden', p !== physicalPage); });
     var groupFor = GROUP_OF[page] || GROUP_OF[physicalPage] || physicalPage;
@@ -2041,7 +2049,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
     var all=host.querySelector('[data-select-all-courts="'+prefix+'-court"]');
     if(all)all.onclick=function(){checks.querySelectorAll('input:not(:disabled)').forEach(function(input){input.checked=true;});checks.dispatchEvent(new Event('change',{bubbles:true}));};
   }
-  function asTimeSelect(input){var value=input.value,select=document.createElement('select');select.id=input.id;select.className='select';select.innerHTML='<option value="'+value+'"></option>';input.replaceWith(select);return select;}
+  function asTimeSelect(input){var value=input.value,select=document.createElement('select');select.id=input.id;select.className='select';select.add(new Option(value?humanTime(value):'',value));input.replaceWith(select);return select;}
   function wireEventRange(host,prefix,type,id){
     var date=$('#'+prefix+'-date',host),until=$('#'+prefix+'-date-to',host),courts=$('#'+prefix+'-court',host),start=asTimeSelect($('#'+prefix+'-start',host)),end=asTimeSelect($('#'+prefix+'-end',host)),box=$('#'+prefix+'-availability',host);
     if(!box){box=document.createElement('div');box.id=prefix+'-availability';date.closest('.grid').after(box);}
@@ -2622,14 +2630,18 @@ body.admin-app.role-ready #view-app{visibility:visible}
     if(n){return PLAYER_DIRECTORY.find(function(p){return String(p.full_name||'').trim().toLowerCase()===n;})||null;}
     return null;
   }
-  function adminPlayerAvatar(photoUrl) {
+  function adminPlayerAvatar(photoUrl, privateAvatarId) {
     var url=photoUrl?assetUrl(photoUrl):'';
-    return '<span class="admin-avatar admin-player-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/></svg>'+(url?'<img src="'+esc(url)+'" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\'" />':'')+'</span>';
+    var slot=privateAvatarId?' data-player-avatar="'+privateAvatarId+'"':'';
+    return '<span class="admin-avatar admin-player-avatar" aria-hidden="true"'+slot+'><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/></svg>'+(url?'<img src="'+esc(url)+'" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\'" />':'')+'</span>';
+  }
+  function adminPlayerLabel(name, detail, avatar) {
+    return '<span class="admin-player-cell">' + avatar + '<span>' + esc(name || 'Unknown player') + (detail ? '<span class="tiny muted">' + esc(detail) + '</span>' : '') + '</span></span>';
   }
   function adminPerson(name, detail, profilePhotoUrl, playerId) {
     var found=!profilePhotoUrl?findDirectoryPlayer(name,detail,playerId):null;
     var photo=profilePhotoUrl||(found&&found.profile_photo_url)||'';
-    return '<span class="admin-player-cell">' + adminPlayerAvatar(photo) + '<span>' + esc(name || 'Unknown player') + (detail ? '<span class="tiny muted">' + esc(detail) + '</span>' : '') + '</span></span>';
+    return adminPlayerLabel(name, detail, adminPlayerAvatar(photo));
   }
   function adminStatus(status) {
     var good = ['confirmed', 'completed', 'approved', 'verified', 'published', 'active'].indexOf(status) >= 0;
@@ -3390,8 +3402,70 @@ body.admin-app.role-ready #view-app{visibility:visible}
   });
 
   /* ---------- players ---------- */
-  var plTimer;
+  var plTimer, playersRequest = 0, playerAvatars = null;
   $('#pl-q').addEventListener('input', function () { clearTimeout(plTimer); plTimer = setTimeout(loadPlayers, 260); });
+  function releasePlayerAvatars() {
+    if (!playerAvatars) return;
+    var batch = playerAvatars;
+    playerAvatars = null;
+    batch.observer.disconnect();
+    batch.controller.abort();
+    batch.images.forEach(function (url, image) {
+      image.remove();
+      URL.revokeObjectURL(url);
+    });
+    batch.images.clear();
+  }
+  function leavePlayers() {
+    ++playersRequest;
+    clearTimeout(plTimer);
+    releasePlayerAvatars();
+  }
+  window.addEventListener('pagehide', leavePlayers);
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted && current === 'players' && isAdmin()) loadPlayers();
+  });
+
+  async function loadPlayerAvatar(slot, batch) {
+    var { token, controller, images } = batch;
+    var response = await fetch(API + '/api/admin/players/' + slot.dataset.playerAvatar + '/avatar', {
+      headers: { Authorization: 'Bearer ' + token },
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (!response.ok) return;
+    var blob = await response.blob();
+    if (controller.signal.aborted || token !== TOKEN || !slot.isConnected) return;
+    var image = new Image();
+    image.alt = '';
+    image.decoding = 'async';
+    var url = URL.createObjectURL(blob);
+    images.set(image, url);
+    image.src = url;
+    try {
+      await image.decode();
+      if (!controller.signal.aborted && token === TOKEN && slot.isConnected) {
+        slot.append(image);
+        return;
+      }
+    } finally {
+      if (!image.isConnected && images.delete(image)) URL.revokeObjectURL(url);
+    }
+  }
+  function loadPlayerAvatars(body) {
+    var slots = $$('[data-player-avatar]', body);
+    if (!slots.length) return;
+    var batch = { token: TOKEN, controller: new AbortController(), images: new Map() };
+    batch.observer = new IntersectionObserver(function (entries, observer) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting || batch.controller.signal.aborted) return;
+        observer.unobserve(entry.target);
+        loadPlayerAvatar(entry.target, batch).catch(function () {});
+      });
+    }, { rootMargin: '128px' });
+    playerAvatars = batch;
+    slots.forEach(function (slot) { batch.observer.observe(slot); });
+  }
   var REG_NEXT=null,REG_REQUEST=0,REG_IMAGE_URLS=[];
   function releaseRegistrationImages(){
     REG_IMAGE_URLS.forEach(function(item){URL.revokeObjectURL(item.url);item.image.removeAttribute('src');});REG_IMAGE_URLS=[];
@@ -3526,23 +3600,31 @@ body.admin-app.role-ready #view-app{visibility:visible}
   });
 
   function loadPlayers() {
+    if (!TOKEN) return Promise.resolve();
     loadRegistrationApplications();
     loadIdentityReviews();
-    var q = $('#pl-q').value.trim();
+    var search = $('#pl-q'), body = $('#players-body');
+    var request = ++playersRequest, token = TOKEN, q = search.value.trim();
     return api('/api/admin/players' + (q ? '?q=' + encodeURIComponent(q) : '')).then(function (rows) {
+      if (request !== playersRequest || token !== TOKEN || q !== search.value.trim()) return;
       PLAYERS = rows;
       if (!q) rememberPlayerDirectory(rows);
-      $('#players-body').innerHTML = rows.length ? rows.map(function (p) {
+      releasePlayerAvatars();
+      body.innerHTML = rows.length ? rows.map(function (p) {
         var openMismatch=p.status==='suspended'&&['awaiting_submission','pending_review','rejected'].includes(p.identity_mismatch_status);
         var actions=!isAdmin()||p.status==='banned'?'':openMismatch?'<span class="tiny muted">Identity correction open</span>':
           '<button class="btn btn-outline btn-sm" data-player-status="'+p.id+'" data-to="'+
           (p.status==='active'?'suspended':'active')+'">'+(p.status==='active'?'Suspend':'Reactivate')+'</button>';
         if(isAdmin())actions+='<button type="button" class="btn btn-outline btn-sm" data-member-identity="'+Number(p.id)+'">Member identity</button>';
-        return '<tr><td>' + adminPerson(p.full_name, '', '', p.id) + '</td><td>' + esc(p.email) + '</td><td class="num">' + esc(p.mobile || '—') +
+        var avatar = adminPlayerAvatar('', isAdmin() && p.avatar_available === true ? Number(p.id) : null);
+        return '<tr><td>' + adminPlayerLabel(p.full_name, '', avatar) + '</td><td>' + esc(p.email) + '</td><td class="num">' + esc(p.mobile || '—') +
           (p.mobile_needs_correction ? '<div><button type="button" class="btn btn-outline btn-sm" data-player-mobile="'+p.id+'">Correct cellphone</button></div>' : '') +
           '</td><td class="num">' + p.booking_count + '</td><td>' + badge(p.status) + '</td><td>'+actions+'</td></tr>';
       }).join('') : '<tr><td colspan="6"><div class="empty"><strong>No players</strong>Registered players appear here.</div></td></tr>';
-    }).catch(function (e) { toast(e.message, 'error'); });
+      if (current === 'players') loadPlayerAvatars(body);
+    }).catch(function (e) {
+      if (request === playersRequest && token === TOKEN && q === search.value.trim()) toast(e.message, 'error');
+    });
   }
   document.addEventListener('click',function(event){
     var button=event.target.closest('[data-member-identity]');
@@ -4694,7 +4776,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
   };
 
   /* ---------- In-Charge PWA push ---------- */
-  var ADMIN_SW_VERSION='134-booking-event-banner';
+  var ADMIN_SW_VERSION='136-am-pm-labels';
   var PUSH_PREP={reg:null,publicKey:null,serverStatus:null,ready:false,error:null,promise:null};
   function b64ToUint8(s){s=String(s||'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var raw=atob(s),a=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);return a;}
   function bytesEqual(a,b){if(!a||!b)return false;var x=new Uint8Array(a),y=new Uint8Array(b);if(x.length!==y.length)return false;for(var i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true;}

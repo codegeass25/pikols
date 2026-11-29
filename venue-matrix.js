@@ -113,7 +113,12 @@
     const scroller=host.querySelector('.vg-matrix-scroll');
     const schedule=host.querySelector('.vg-schedule-section');
     const landscapeMedia=global.matchMedia?.('(min-aspect-ratio: 1/1)');
+    const agent=global.navigator.userAgent;
+    const phone=!/\biPad\b/i.test(agent)&&(
+      global.navigator.userAgentData?.mobile===true||/\b(?:iPhone|iPod|Windows Phone)\b|\bAndroid\b.*\bMobile\b/i.test(agent)
+    );
     let pendingTarget=null, portraitScroll=0;
+    let clockSample=null, rolloverTimer=null;
     const rangeDetails=new Map();
     const slotButtons=new Map();
     const matrix=document.createElement('table');
@@ -234,6 +239,58 @@
     const endMinute=value=>value==='00:00'?1440:minute(value);
     const hhmm=value=>String(Math.floor(value/60)%24).padStart(2,'0')+':'+String(value%60).padStart(2,'0');
 
+    function sampleClock(availability){
+      if(!phone)return;
+      const timestamp=Date.parse(availability.server_now);
+      if(!Number.isFinite(timestamp))return;
+      const formatter=new Intl.DateTimeFormat('en-GB',{
+        timeZone:availability.facility_timezone||'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit',
+        hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
+      });
+      clockSample={timestamp,formatter,received:performance.now()};
+    }
+
+    function facilityClock(){
+      if(!clockSample)return null;
+      const now=clockSample.timestamp+(performance.now()-clockSample.received);
+      const fields=Object.fromEntries(clockSample.formatter.formatToParts(now).map(part=>[part.type,part.value]));
+      return {date:`${fields.year}-${fields.month}-${fields.day}`,minutes:minute(`${fields.hour}:${fields.minute}`),
+        elapsedInMinute:Number(fields.second)*1000+now%1000};
+    }
+
+    function removeExpiredSelections(clock){
+      if(!clock||date>clock.date)return false;
+      let removed=0;
+      for(const [id,slot] of selection){
+        if(date<clock.date||minute(slot.start_time)<=clock.minutes){selection.delete(id);removed++;}
+      }
+      if(!removed)return false;
+      key=null;
+      toast(removed+' selected time'+(removed===1?' has':'s have')+' started. Your selection has been updated.','warning');
+      return true;
+    }
+
+    function updatePhoneSchedule(){
+      const clock=facilityClock();
+      if(!clock)return;
+      const removed=removeExpiredSelections(clock);
+      if(date<clock.date){
+        if(removed)queueQuote();
+        c.setDate(clock.date);
+        refresh();
+        return;
+      }
+      render();
+      if(removed)queueQuote();
+    }
+
+    function queuePhoneRollover(clock,nextTime){
+      clearTimeout(rolloverTimer);
+      if(!clock||document.hidden)return;
+      const nextMinute=date===clock.date&&nextTime?nextTime.startMin:1440;
+      rolloverTimer=setTimeout(updatePhoneSchedule,Math.max(50,(nextMinute-clock.minutes)*60000-clock.elapsedInMinute+50));
+    }
+
     function scheduleTimes(courts){
       const points=new Set([1440]);
       for(let boundary=360;boundary<1440;boundary+=60)points.add(boundary);
@@ -253,7 +310,7 @@
         reservation_start:actual.start_time,reservation_end:actual.end_time};
     }
 
-    function layoutFor(courts,times,landscape) {
+    function layoutFor(courts,times,landscape,firstVisible) {
       const timeRows=times.map(time=>({key:timeKey(time),time,cells:[],height:0}));
       const boundaryIndex=new Map(times.map((time,index)=>[time.startMin,index]));
       boundaryIndex.set(times.at(-1).endMin,times.length);
@@ -264,7 +321,7 @@
         const endAt=(index,slot)=>(slot&&boundaryIndex.get(endMinute(slot.end))>index)?boundaryIndex.get(endMinute(slot.end))-1:index;
         const opening=minute(data.open_time),closing=endMinute(data.close_time);
         for(let index=0;index<timeRows.length;index++){
-          const row=timeRows[index],slot=slots[index];
+          const original=timeRows[index],slot=slots[index];
           const kind=reservationKind(slot),group=identity(slot);
           let end=endAt(index,slot),lastSlot=slot;
           if(kind&&group){
@@ -275,22 +332,26 @@
               lastSlot=next;
             }
           }
+          if(end<firstVisible){index=end;continue;}
+          const start=Math.max(index,firstVisible),row=timeRows[start];
+          const clipped=start!==index;
           const last=timeRows[end];
           const key=landscape?row.key:courtRow.key;
           const cells=landscape?courtRow.cells:row.cells;
           const closed=!slot&&(row.time.startMin<opening||row.time.startMin>=closing);
-          cells.push({key,court,slot,kind,closed,span:end-index+1,start:row.time.start,end:last.time.end,reservationEnd:lastSlot?.reservation_end});
-          if(kind==='hosted_open_play'&&end===index)row.height=118;
+          cells.push({key,court,slot:clipped&&!kind?null:slot,kind,closed,span:end-start+1,start:row.time.start,end:last.time.end,
+            reservationStart:clipped&&(slot?.reservation_start||original.time.start),reservationEnd:lastSlot?.reservation_end});
+          if(kind==='hosted_open_play'&&end===start)row.height=118;
           index=end;
         }
         return courtRow;
       });
-      return landscape?courtRows:timeRows;
+      return landscape?courtRows:timeRows.slice(firstVisible);
     }
 
     function renderReservation(node,cell,landscape) {
       const {court,slot,kind,start,end,span}=cell;
-      const displayStart=slot.reservation_start&&slot.reservation_start>start?slot.reservation_start:start;
+      const displayStart=cell.reservationStart||(slot.reservation_start&&slot.reservation_start>start?slot.reservation_start:start);
       const reservationEnd=cell.reservationEnd;
       const displayEnd=reservationEnd&&reservationEnd!=='00:00'&&(end==='00:00'||reservationEnd<end)?reservationEnd:end;
       const range=humanTime(displayStart)+' – '+humanTime(displayEnd);
@@ -373,7 +434,7 @@
         '<small class="vg-time-end"'+closing+'>'+esc(label(end))+'</small>');
     }
 
-    function landscapeLayout(){return scroller.clientWidth>=860&&!!landscapeMedia?.matches;}
+    function landscapeLayout(){return !phone&&scroller.clientWidth>=860&&!!landscapeMedia?.matches;}
 
     function renderMatrix(landscape=landscapeLayout()){
       const venueGroups=venues.map(venue=>({key:String(venue.id),venue,courts:visibleCourts(venue)}));
@@ -386,8 +447,17 @@
         node.classList.toggle('vg-group-start',firstCourts.has(court.id));
         node.classList.toggle('vg-group-end',lastCourts.has(court.id));
       }
-      const times=courts.length?scheduleTimes(courts):[];
       const loadingDate=data?.date&&data.date!==date;
+      const allTimes=courts.length?scheduleTimes(courts):[];
+      const clock=facilityClock();
+      const today=!loadingDate&&clock?.date===data?.date&&clock?.date===date;
+      const firstVisible=today?allTimes.findIndex(time=>time.startMin>clock.minutes):0;
+      const cutoff=allTimes[firstVisible]?.startMin;
+      const hasRemaining=!today||firstVisible>=0&&courts.some(court=>
+        (court.slots||[]).some(slot=>endMinute(slot.end)>cutoff)||(court.events||[]).some(event=>endMinute(event.end_time)>cutoff)
+      );
+      const times=hasRemaining?allTimes.slice(firstVisible):[];
+      queuePhoneRollover(clock,times[0]);
       matrix.hidden=!times.length;
       matrix.inert=!!loadingDate;
       matrix.classList.toggle('vg-matrix-updating',!!loadingDate);
@@ -401,7 +471,10 @@
       rangeDetails.clear();
       slotButtons.clear();
       if(!times.length){
-        setContent(matrixMessage,data?'<div class="empty">No courts are currently available.</div>':'<div class="vg-matrix-skeleton" role="status"><span class="sr-only">Loading the court schedule</span></div>');
+        if(data){
+          const message=today&&courts.length?'No more court times today':'No courts are currently available.';
+          setContent(matrixMessage,'<div class="empty" role="status">'+message+'</div>');
+        }else setContent(matrixMessage,'<div class="vg-matrix-skeleton" role="status"><span class="sr-only">Loading the court schedule</span></div>');
         return;
       }
       const matrixLabel='Court availability · '+humanDate(date);
@@ -459,7 +532,7 @@
       keyed(matrix,bodies,'tbody',(tbody,group)=>{
         tbody.className=landscape?'vg-venue-group':'vg-portrait-body';
         if(group.venue)tbody.dataset.vgVenueGroup=group.venue.id;
-        const rows=layoutFor(group.courts,times,landscape);
+        const rows=layoutFor(group.courts,allTimes,landscape,firstVisible);
         if(landscape){
           rows.unshift({key:'venue-heading',venueHeading:group.venue});
           if(!group.courts.length)rows.push({key:'empty-venue',emptyVenue:true});
@@ -532,6 +605,10 @@
     global.addEventListener('resize',rotateMatrix,{passive:true});
     if(landscapeMedia?.addEventListener)landscapeMedia.addEventListener('change',rotateMatrix);
     else landscapeMedia?.addListener?.(rotateMatrix);
+    if(phone){
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)updatePhoneSchedule();});
+      global.addEventListener('pageshow',event=>{if(event.persisted)updatePhoneSchedule();});
+    }
 
     function showDetails(details){
       if(!details)return;
@@ -558,7 +635,10 @@
       try {
         const [vs,availability]=await Promise.all([api('/api/venues'),api('/api/availability?date='+encodeURIComponent(requestedDate))]);
         if(ticket!==request||date!==requestedDate)return;
-        data=availability;venues=visibleVenues(vs);c.received(data);
+        data=availability;venues=visibleVenues(vs);sampleClock(data);
+        const expired=removeExpiredSelections(facilityClock());
+        if(expired)queueQuote();
+        c.received(data);
         if(ticket!==request||date!==requestedDate)return;
         c.scheduleExpiry(data);
         if(requestedCourt!==null){
@@ -635,6 +715,11 @@
       const b=e.target.closest('[data-cell]');if(b&&!b.disabled&&!matrix.inert){
         const found=slotButtons.get(b.dataset.cell);
         if(!found?.bookable)return;
+        const clock=facilityClock();
+        if(clock&&(date<clock.date||date===clock.date&&minute(found.start_time)<=clock.minutes)){
+          updatePhoneSchedule();
+          return;
+        }
         const k=token(found);
         if(selection.has(k))selection.delete(k);
         else{

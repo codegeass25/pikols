@@ -6,7 +6,7 @@
   const control=(id,title,input)=>'<div class="field"><label class="label" for="'+id+'">'+title+'</label>'+input+'</div>';
   const select=(id,options)=>'<select class="select" id="'+id+'">'+options+'</select>';
   const button=(id,text,primary=false)=>'<button type="button" id="'+id+'" class="btn '+(primary?'btn-primary':'btn-outline')+'">'+text+'</button>';
-  const time=stamp=>stamp?new Intl.DateTimeFormat('en-PH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Manila'}).format(new Date(stamp))+' Manila time':'';
+  const timeRange=(start,end)=>`${PikolTime.format(start)} – ${PikolTime.format(end)}`;
   const amount=(value,currency)=>new Intl.NumberFormat('en-PH',{style:'currency',currency:currency||'PHP'}).format(Number(value));
   const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join('');
   const can=(user,kind)=>!!user&&(user.role==='admin'||user.staff_permissions?.includes(kind==='extension'?'extend':'walkin')||
@@ -21,11 +21,14 @@
     return '<div class="counter-slot-grid" tabindex="0" role="region" aria-label="Court availability. Scroll for more courts.">'+
       '<table><caption>Select one or more available slots</caption><thead><tr><th scope="col">Time</th>'+
       courts.map(([,name])=>'<th scope="col">'+esc(name)+'</th>').join('')+'</tr></thead><tbody>'+
-      times.map(range=>'<tr><th scope="row">'+esc(range)+'</th>'+courts.map(([id,name])=>{
-        const [start,end]=range.split('–'),key=[id,start,end].join(':'),s=bySlot.get(key);
-        return '<td>'+(s?'<button type="button" data-counter-slot="'+esc(key)+'" aria-label="'+esc(name+' '+range)+
-          '" aria-pressed="'+selected.has(key)+'">'+(selected.has(key)?'Selected':'Available')+'</button>':'<span aria-label="Unavailable">—</span>')+'</td>';
-      }).join('')+'</tr>').join('')+'</tbody></table></div>';
+      times.map(range=>{
+        const [start,end]=range.split('–'),label=timeRange(start,end);
+        return '<tr><th scope="row">'+esc(label)+'</th>'+courts.map(([id,name])=>{
+          const key=[id,start,end].join(':'),s=bySlot.get(key);
+          return '<td>'+(s?'<button type="button" data-counter-slot="'+esc(key)+'" aria-label="'+esc(name+' '+label)+
+            '" aria-pressed="'+selected.has(key)+'">'+(selected.has(key)?'Selected':'Available')+'</button>':'<span aria-label="Unavailable">—</span>')+'</td>';
+        }).join('')+'</tr>';
+      }).join('')+'</tbody></table></div>';
   }
   function safeImage(value){
     try{
@@ -38,13 +41,13 @@
     const post=(path,body)=>api(root+path,{method:'POST',body});
     const renderRow=(name,value)=>'<dt>'+esc(name)+'</dt><dd>'+esc(value)+'</dd>';
     const info=(row)=>'<dl class="counter-summary">'+renderRow('Customer',row.customer_name+' · '+(row.customer_type==='guest'?'Guest (No Account)':'Registered Player'))+
-      renderRow('Schedule',row.venue_name+' · '+(row.segments?.length?row.segments.length+' slots':row.court_name+' · '+row.date+' '+row.start_time+'–'+row.end_time))+
+      renderRow('Schedule',row.venue_name+' · '+(row.segments?.length?row.segments.length+' slots':row.court_name+' · '+row.date+' '+timeRange(row.start_time,row.end_time)))+
       renderRow('Booking reference',row.reference)+renderRow('Full amount',amount(row.amount,row.currency))+
       renderRow('Method',row.method_label)+renderRow('Status',row.paid?'Paid · '+row.status:row.resolution||row.status)+
       (row.source_reference?renderRow('Original booking',row.source_reference):'')+
-      (row.verified_at?renderRow('Verified by',row.verifier+' · '+time(row.verified_at)):'')+
+      (row.verified_at?renderRow('Verified by',row.verifier+' · '+PikolTime.stamp(row.verified_at)+' Manila time'):'')+
       (row.received!=null?renderRow('Cash tender / change',amount(row.received,row.currency)+' / '+amount(row.change,row.currency)):'')+'</dl>'+
-      (row.segments?.length?'<ul class="counter-slot-summary">'+row.segments.map(s=>'<li>'+esc(s.court_name+' · '+s.booking_date+' '+s.start_time+'–'+s.end_time)+' · '+esc(amount(s.amount,row.currency))+'</li>').join('')+'</ul>':'');
+      (row.segments?.length?'<ul class="counter-slot-summary">'+row.segments.map(s=>'<li>'+esc(s.court_name+' · '+s.booking_date+' '+timeRange(s.start_time,s.end_time))+' · '+esc(amount(s.amount,row.currency))+'</li>').join('')+'</ul>':'');
     const showError=error=>toast(error.message,'error');
     function bind(host,id,fn){host.querySelector('#'+id).addEventListener('click',fn);}
     async function locked(btn,fn){
@@ -357,7 +360,7 @@
         const rows=await get('/extension-sources',{q:input.value.trim()});
         if(request!==serial||!host.isConnected)return;
         list.innerHTML=rows.length?rows.map(row=>'<button class="counter-source" type="button" data-source="'+row.id+'"><strong>'+
-          esc(row.customer_name)+' · '+esc(row.reference)+'</strong><span>'+esc(row.venue_name+' · '+row.court_name+' '+row.start_time+'–'+row.end_time)+'</span></button>').join(''):
+          esc(row.customer_name)+' · '+esc(row.reference)+'</strong><span>'+esc(row.venue_name+' · '+row.court_name+' '+timeRange(row.start_time,row.end_time))+'</span></button>').join(''):
           '<p>No eligible bookings for today match this search.</p>';
       }
       input.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>load().catch(showError),200);};

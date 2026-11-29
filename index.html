@@ -370,11 +370,12 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <link rel="stylesheet" href="client-upgrades.css?v=91-android-events-date-nav">
 <link rel="stylesheet" href="tournament-premium.css?v=67" />
 <script src="event-carousel.js?v=90-event-peek"></script>
-<script src="tournament-premium.js?v=127-accountless"></script>
+<script src="pikol-time.js?v=136-am-pm-labels"></script>
+<script src="tournament-premium.js?v=136-am-pm-labels"></script>
 <link rel="stylesheet" href="venue-booking.css?v=132-upcoming-events">
-<script src="venue-ui.js?v=130-multi-venue"></script>
+<script src="venue-ui.js?v=136-am-pm-labels"></script>
 <script src="booking-purpose.js?v=130-multi-venue"></script>
-<script src="venue-matrix.js?v=130-multi-venue"></script>
+<script src="venue-matrix.js?v=135-phone-schedule-avatar"></script>
 <link rel="apple-touch-icon" href="icons/wenjelly-v73-apple.png" />
 <link rel="stylesheet" href="mobile-fit.css?v=126-checkout-assets" />
 <link rel="stylesheet" href="event-carousel.css?v=90-event-peek" />
@@ -850,8 +851,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     return DOW[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
   }
   function humanTime(t) {
-    var h = +t.slice(0, 2), m = t.slice(3, 5), ap = h >= 12 ? 'PM' : 'AM';
-    return ((h % 12) || 12) + ':' + m + ' ' + ap;
+    return window.PikolTime.format(t) || '—';
   }
   function syncBookingRules(source) {
     source = source || {};
@@ -2515,7 +2515,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   window.addEventListener('appinstalled',function(){setMarked(true);deferredPrompt=null;sync();});
   window.addEventListener('pageshow',sync);document.addEventListener('visibilitychange',function(){if(!document.hidden)sync();});
   if(btn)btn.addEventListener('click',async function(){if(!deferredPrompt)return;btn.disabled=true;try{await deferredPrompt.prompt();var c=await deferredPrompt.userChoice;if(c&&c.outcome==='accepted')setMarked(true);}catch(_){}deferredPrompt=null;btn.disabled=false;sync();});
-  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=134-booking-event-banner',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
+  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=136-am-pm-labels',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
   sync();
 })();
 </script>

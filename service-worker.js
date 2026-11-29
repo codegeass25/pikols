@@ -1,6 +1,6 @@
-const CACHE = 'pikol-v134-booking-event-banner';
+const CACHE = 'pikol-v136-am-pm-labels';
 const SHELL = [
-  './booking-premium.css?v=134-booking-event-banner','./venue-booking.css?v=132-upcoming-events','./venue-ui.js?v=130-multi-venue','./venue-matrix.js?v=130-multi-venue','./booking-purpose.js?v=130-multi-venue','./booking-purpose.css?v=130-multi-venue','./admin-premium.css?v=127-accountless','./venue-admin.js?v=127-accountless',
+  './booking-premium.css?v=134-booking-event-banner','./venue-booking.css?v=132-upcoming-events','./pikol-time.js?v=136-am-pm-labels','./venue-ui.js?v=136-am-pm-labels','./venue-matrix.js?v=135-phone-schedule-avatar','./booking-purpose.js?v=130-multi-venue','./booking-purpose.css?v=130-multi-venue','./admin-premium.css?v=135-phone-schedule-avatar','./venue-admin.js?v=136-am-pm-labels',
   './accountless-checkout.js?v=130-multi-venue','./accountless-checkout.css?v=130-multi-venue','./openplay-upgrades.js?v=accountless-1','./openplay-upgrades.css?v=accountless-1','./openplay-poster.js?v=133-event-poster','./assets/booking/openplay-night-court.webp',
   // Current HTML imports use these URLs. Keep their exact query versions in
   // the public allow-list so a fresh offline shell can load its real runtime.
@@ -12,11 +12,11 @@ const SHELL = [
   './venue-ui.js?v=81-attendance-lock',
   './assets/promo-qr/official-website-master.png?v=107-official-logo-20261102','./assets/promo-qr/official-website-qr-logo.png?v=107-official-logo-20261102',
   './assets/promo-qr/booking-site-master.png?v=107-official-logo-20261102','./assets/promo-qr/booking-site-qr-logo.png?v=107-official-logo-20261102','./assets/promo-qr/tournament-registration-master.png?v=107-official-logo-20261102','./assets/promo-qr/tournament-registration-qr-logo.png?v=107-official-logo-20261102','./assets/promo-qr/open-play-registration-master.png?v=107-official-logo-20261102','./assets/promo-qr/open-play-registration-qr-logo.png?v=107-official-logo-20261102',
-  './event-carousel.js?v=90-event-peek','./event-carousel.css?v=90-event-peek','./tournament-premium.js?v=127-accountless','./tournament-command.js?v=67','./tournament-premium.css?v=67','./scoring-premium.css?v=67','./scoring-premium.js?v=134-booking-event-banner',
+  './event-carousel.js?v=90-event-peek','./event-carousel.css?v=90-event-peek','./tournament-premium.js?v=136-am-pm-labels','./tournament-command.js?v=67','./tournament-premium.css?v=67','./scoring-premium.css?v=67','./scoring-premium.js?v=136-am-pm-labels',
   './range-availability.js?v=56-android-native-scroll','./client-upgrades.css?v=91-android-events-date-nav',
   './universal-responsive.css?v=101-responsive-v2-rotation-20261015',
   './registration-guide.js?v=127-accountless',
-  './counter-bookings.js?v=127-accountless','./counter-bookings.css?v=116-admin-upgrades','./index.html','./admin.html','./scoring.html','./styles.css','./cards.js','./tournament-view.js','./config.js','./qr-lite.js?v=67','./qr-decoder.js?v=67','./promo-qr.js?v=107-official-logo-20261102','./promo-qr.css?v=67',
+  './counter-bookings.js?v=136-am-pm-labels','./counter-bookings.css?v=116-admin-upgrades','./index.html','./admin.html','./scoring.html','./styles.css','./cards.js','./tournament-view.js','./config.js','./qr-lite.js?v=67','./qr-decoder.js?v=67','./promo-qr.js?v=107-official-logo-20261102','./promo-qr.css?v=67',
   './admin-charts.js','./admin-charts.js?v=80-venue-labels','./booking-premium.css?v=106-registration-receipts','./booking-premium.css','./assets/booking/maps-pin.svg','./assets/booking/hero-court.jpg','./assets/booking/court-01.jpg','./assets/booking/court-02.jpg','./assets/booking/court-03.jpg',
   './assets/booking/community.jpg','./assets/booking/membership.jpg','./assets/defaults/venue-default.webp','./assets/defaults/court-default.webp',
   './manifest.json?v=73','./admin-manifest.json?v=73','./scoring-manifest.json?v=73','./icons/wenjelly-v73-192.png','./icons/wenjelly-v73-512.png','./icons/wenjelly-v73-maskable-192.png','./icons/wenjelly-v73-maskable-512.png','./icons/wenjelly-v73-apple.png'
