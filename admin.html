@@ -101,8 +101,8 @@ body.admin-app.role-ready #view-app{visibility:visible}
   :where(#admin-mobile-nav > [data-pikol-dock-grid]) { display: contents; }
   :where(.admin-more-dialog .pikol-more-icon) { display: none; }
 </style>
-<link rel="stylesheet" href="mobile-dock.css?v=1" />
-<script src="mobile-dock.js?v=1" defer></script>
+<link rel="stylesheet" href="mobile-dock.css?v=2" />
+<script src="mobile-dock.js?v=3" defer></script>
 </head>
 <body class="admin-app">
 
@@ -4836,7 +4836,7 @@ body.admin-app.role-ready #view-app{visibility:visible}
   };
 
   /* ---------- In-Charge PWA push ---------- */
-  var ADMIN_SW_VERSION='138-mobile-dock';
+  var ADMIN_SW_VERSION='140-booking-dock-switch';
   var PUSH_PREP={reg:null,publicKey:null,serverStatus:null,ready:false,error:null,promise:null};
   function b64ToUint8(s){s=String(s||'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var raw=atob(s),a=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);return a;}
   function bytesEqual(a,b){if(!a||!b)return false;var x=new Uint8Array(a),y=new Uint8Array(b);if(x.length!==y.length)return false;for(var i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true;}

@@ -693,8 +693,8 @@
             const booking=await api('/api/booking-groups',{method:'POST',body:{...body,idempotency_key:key},checkoutToken:access.checkout_token});
             submitted=true;clear();
             toast(booking.payment_required?'All selected times are held. Complete one payment before the timer expires.':'Booking confirmed.','success');
-            if(booking.payment_required)setTimeout(()=>c.paymentDialog(booking,access),250);
-            else setTimeout(()=>c.showCheckoutConfirmation(booking,'Booking confirmed'),0);
+            if(booking.payment_required)c.queueBookingStep(()=>c.paymentDialog(booking,access),250);
+            else c.queueBookingStep(()=>c.showCheckoutConfirmation(booking,'Booking confirmed'));
           } catch(e) {
             if(!submitted&&/quote|price|pricing|amount|available/i.test(e.message)){quote=null;queueQuote(true);refresh();}
             throw e;

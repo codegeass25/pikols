@@ -85,7 +85,7 @@
     };
   }
 
-  function install({ api, modal, esc, termsHtml, bindTerms, toast, money, humanDate, humanTime, refresh, onCourtBenefits }) {
+  function install({ api, modal, esc, termsHtml, bindTerms, toast, money, humanDate, humanTime, refresh, onCourtBenefits, queueBookingStep }) {
     let privateGrant;
 
     function checkEmail(purpose, targetId, proceed) {
@@ -93,7 +93,7 @@
           !(Date.parse(privateGrant.expires_at) <= Date.now())) {
         const grant = privateGrant;
         privateGrant = undefined;
-        proceed(grant);
+        queueBookingStep(() => proceed(grant));
         return;
       }
       const dialog = modal({
@@ -110,9 +110,9 @@
             method: 'POST', body: { email: input.value.trim(), purpose, target_id: targetId }
           });
           if (checkout.enrollment_required || checkout.member_status === 'new') {
-            setTimeout(() => enroll(checkout, proceed), 0);
+            queueBookingStep(() => enroll(checkout, proceed));
           } else {
-            setTimeout(() => recognized(checkout, proceed), 0);
+            queueBookingStep(() => recognized(checkout, proceed));
           }
         }
       });
@@ -131,7 +131,7 @@
           (checkout.display_name ? ' (' + esc(checkout.display_name) + ')' : '') +
           '. We’ll use the details already on file.</p>' +
           '<button type="button" class="btn btn-outline" data-checkout-benefits>Use membership benefits or credit</button><p class="field-hint" data-benefits-result role="status"></p>',
-        onConfirm() { setTimeout(() => proceed(checkout), 0); }
+        onConfirm() { queueBookingStep(() => proceed(checkout)); }
       });
       const request = dialog.host.querySelector('[data-checkout-benefits]');
       request.addEventListener('click', async () => {
@@ -176,7 +176,7 @@
               privacy_accepted: true, valid_id: validId, profile_picture: photo
             }
           });
-          setTimeout(() => proceed(enrolled), 0);
+          queueBookingStep(() => proceed(enrolled));
         }
       });
       dialog.host.querySelectorAll('[data-checkout-file]').forEach(field => {
@@ -220,7 +220,7 @@
             ' · ' + esc(humanTime(slot.start_time)) + ' – ' + esc(humanTime(slot.end_time)) + '</li>').join('') + '</ul>' : '';
         const hostedDetails = booking ? global.PikolBookingPurpose.ownedDetails(booking, { esc, money }) : '';
         const dialog = modal({
-          title: 'Transaction status',
+          title: 'Transaction status', dockDestination: 'track',
           cancelText: 'Close',
           body: '<dl class="checkout-tracking"><div><dt>Reference</dt><dd>' + esc(tracking.reference || '—') +
             '</dd></div><div><dt>Status</dt><dd>' + esc(statusLabel(tracking.status)) + '</dd></div></dl>' +
@@ -229,7 +229,8 @@
         });
         dialog.host.querySelector('[data-reconfirm-open-play]')?.addEventListener('click', () => {
           global.PikolBookingPurpose.reconcile(booking, {
-            esc, money, humanDate, humanTime, modal, toast, refresh,
+            esc, money, humanDate, humanTime, toast, refresh,
+            modal: options => modal({ ...options, transactionDraft: true }),
             api: (path, options) => api(path, { ...options, trackingToken: token }),
             loadBookings() {
               dialog.close();
@@ -237,12 +238,12 @@
             }
           });
         });
-      } catch (error) { toast(error.message, 'error'); }
+      } catch (error) { toast(error.message, 'error'); return false; }
     }
 
     function promptTracking() {
       modal({
-        title: 'Track a transaction',
+        title: 'Track a transaction', dockDestination: 'track',
         initialFocus: '#checkout-track',
         confirmText: 'View status',
         body: '<p>Open the private tracking link from your confirmation email or paste it below.</p>' +
@@ -250,7 +251,7 @@
         onConfirm(host) {
           const token = trackingToken(host.querySelector('#checkout-track').value);
           if (!token) throw new Error('Paste the complete private tracking link from your confirmation email.');
-          setTimeout(() => openTracking(token), 0);
+          return openTracking(token);
         }
       });
     }
@@ -292,7 +293,7 @@
       const itinerary = transaction?.multi_venue && transaction.segments?.length
         ? global.PikolBookingPurpose.itineraryHtml(transaction.segments, {esc,humanDate,humanTime}, {showDates:true}) : '';
       modal({
-        title, cancelText: 'Done',
+        title, cancelText: 'Done', transactionResult: true,
         body: (reference ? '<dl class="checkout-tracking"><div><dt>Reference</dt><dd>' + esc(reference) + '</dd></div></dl>' : '') +
           itinerary + '<p>Check your email for updates and your private tracking link.</p>'
       });

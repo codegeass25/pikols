@@ -375,14 +375,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <link rel="stylesheet" href="venue-booking.css?v=132-upcoming-events">
 <script src="venue-ui.js?v=136-am-pm-labels"></script>
 <script src="booking-purpose.js?v=130-multi-venue"></script>
-<script src="venue-matrix.js?v=135-phone-schedule-avatar"></script>
+<script src="venue-matrix.js?v=140-booking-dock-switch"></script>
 <link rel="apple-touch-icon" href="icons/wenjelly-v73-apple.png" />
 <link rel="stylesheet" href="mobile-fit.css?v=126-checkout-assets" />
 <link rel="stylesheet" href="event-carousel.css?v=90-event-peek" />
 <link rel="stylesheet" href="universal-responsive.css?v=101-responsive-v2-rotation-20261015" />
 <link rel="stylesheet" href="booking-purpose.css?v=130-multi-venue" />
-<link rel="stylesheet" href="mobile-dock.css?v=1" />
-<script src="mobile-dock.js?v=1" defer></script>
+<link rel="stylesheet" href="mobile-dock.css?v=2" />
+<script src="mobile-dock.js?v=3" defer></script>
 </head>
 <body class="player-app">
 
@@ -521,7 +521,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <script src="range-availability.js?v=56-android-native-scroll"></script>
 <script src="openplay-upgrades.js?v=accountless-1"></script>
 <link rel="stylesheet" href="openplay-upgrades.css?v=137-staff-checkout-mobile">
-<script src="accountless-checkout.js?v=130-multi-venue"></script>
+<script src="accountless-checkout.js?v=140-booking-dock-switch"></script>
 <link rel="stylesheet" href="accountless-checkout.css?v=130-multi-venue">
 <script src="registration-guide.js?v=127-accountless"></script>
 <script>
@@ -603,6 +603,18 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   }
 
   /* ---------- modal ---------- */
+  var bookingModalCancels = new WeakMap();
+  var pendingBookingSteps = 0;
+  var pendingDialogActions = 0;
+
+  function queueBookingStep(step, delay) {
+    pendingBookingSteps++;
+    setTimeout(function () {
+      Promise.resolve().then(step).catch(function (e) { toast(e.message, 'error'); })
+        .finally(function () { pendingBookingSteps--; });
+    }, delay || 0);
+  }
+
   function modal(opts) {
     var host = document.createElement('div');
     host.className = 'modal-host';
@@ -619,11 +631,26 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       '</div></div>';
     var returnFocus=document.activeElement;
     if(opts.protectCheckout)host.dataset.refreshProtected='true';
+    if(opts.transactionDraft)host.setAttribute('data-dock-transaction-draft','');
+    if(opts.dockDestination)host.dataset.dockDestination=opts.dockDestination;
+    if(opts.transactionResult)host.setAttribute('data-dock-transaction-result','');
+    if(opts.dockSwitchWarning)host.setAttribute('data-dock-switch-warning','');
     $('#modal-root').appendChild(host);
     enhanceDialog(host,opts);syncLayers();
     var didClose=false;
     function close() { if(didClose)return; didClose=true; host.remove(); document.removeEventListener('keydown', onKey); syncLayers(); if(returnFocus&&returnFocus.isConnected&&!returnFocus.closest('[inert]'))returnFocus.focus({preventScroll:true}); if(typeof opts.onClose==='function'){try{opts.onClose();}catch(_){} } }
-    function cancel(){if(opts.onCancel){if(host.dataset.cancelling)return;host.dataset.cancelling='1';Promise.resolve().then(function(){return opts.onCancel(host);}).then(function(ok){if(ok!==false)close();}).catch(function(e){toast(e.message,'error');}).finally(function(){delete host.dataset.cancelling;});}else close();}
+    async function cancelForNavigation() {
+      if (didClose) return true;
+      if (host.dataset.cancelling) return false;
+      host.dataset.cancelling='1';
+      try {
+        if (opts.onCancel && await opts.onCancel(host) === false) return false;
+        close();
+        return true;
+      } finally { delete host.dataset.cancelling; }
+    }
+    function cancel() { cancelForNavigation().catch(function (e) { toast(e.message,'error'); }); }
+    bookingModalCancels.set(host,cancelForNavigation);
     function onKey(e) { if (e.key === 'Escape' && topLayer() === $('.modal',host)) cancel(); }
     document.addEventListener('keydown', onKey);
     $$('[data-close]', host).forEach(function (b) { b.onclick = cancel; });
@@ -632,11 +659,15 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     if (confirmBtn) {
       confirmBtn.onclick = function () {
         if (confirmBtn.disabled) return;
+        if (!opts.dockSwitchWarning) pendingDialogActions++;
         busy(confirmBtn, true);
         Promise.resolve().then(function () { return opts.onConfirm && opts.onConfirm(host); })
           .then(function (r) { if (r !== false) close(); })
           .catch(function (e) { toast(e.message, 'error'); })
-          .finally(function () { busy(confirmBtn, false); });
+          .finally(function () {
+            if (!opts.dockSwitchWarning) pendingDialogActions--;
+            busy(confirmBtn, false);
+          });
       };
       setTimeout(function(){
         if(topLayer()!==$('.modal',host))return;
@@ -738,7 +769,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 
   function showHelpGuide(initialTab) {
     var html='<div class="guide-shell"><div class="guide-tabs" role="tablist" aria-label="User Guide sections">'+GUIDE_SECTIONS.map(function(x,i){return '<button type="button" class="guide-tab'+((initialTab?x.id===initialTab:i===0)?' is-active':'')+'" data-guide-tab="'+esc(x.id)+'" role="tab">'+esc(x.label)+'</button>';}).join('')+'</div><div class="guide-panels">'+GUIDE_SECTIONS.map(function(x,i){var on=initialTab?x.id===initialTab:i===0;return '<section class="guide-panel'+(on?' is-active':'')+'" data-guide-panel="'+esc(x.id)+'">'+x.html+'</section>';}).join('')+'<div class="guide-scrollbar is-hidden" data-guide-scrollbar aria-hidden="true"><div class="guide-scrollbar-thumb" data-guide-scrollbar-thumb></div></div></div></div>';
-    var dlg=modal({title:'Help & User Guide',wide:true,body:html,cancelText:'Close'});dlg.host.classList.add('guide-modal-host');
+    var dlg=modal({title:'Help & User Guide',dockDestination:'help',wide:true,body:html,cancelText:'Close'});dlg.host.classList.add('guide-modal-host');
     var termsHolder=$('#guide-terms-holder',dlg.host);if(termsHolder){termsHolder.innerHTML=tabbedTermsHtml('reference');bindTermsTabs(termsHolder,'reference');}
     var meta=$('#guide-terms-meta',dlg.host);if(meta)meta.textContent='Current version '+BOOKING_TERMS_VERSION;
 
@@ -880,7 +911,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     return (BRAND.currency || '₱') + ' ' + Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   var checkoutUi = window.PikolAccountlessCheckout.install({
-    api, modal, esc, termsHtml: tabbedTermsHtml, bindTerms: bindTermsTabs, toast, money, humanDate, humanTime, refresh: loadAvailability,
+    api, modal, esc, termsHtml: tabbedTermsHtml, bindTerms: bindTermsTabs, toast, money, humanDate, humanTime, refresh: loadAvailability, queueBookingStep,
     onCourtBenefits: function(grant) {
       privateCourtWindow={days:Number(grant.advance_booking_days)||0,expires:Date.parse(grant.expires_at)};
       renderCalendar();
@@ -892,7 +923,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 
   var refreshApproved = false;
   function hasUnfinishedCheckout() {
-    return !!(MULTI?.hasSelection() || checkoutUi.hasPrivateGrant() || $('[data-refresh-protected]'));
+    return !!(pendingBookingSteps || MULTI?.hasSelection() || checkoutUi.hasPrivateGrant() || $('[data-refresh-protected]'));
   }
   function reloadBookingPage() {
     refreshApproved = true;
@@ -900,7 +931,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   }
   function requestBookingRefresh() {
     var active = $('[data-refresh-protected]:not([inert])');
-    if (active?.dataset.cancelling || active?.querySelector('[data-confirm].is-loading')) {
+    if (pendingBookingSteps || pendingDialogActions || active?.dataset.cancelling) {
       toast('Please wait for the current checkout step to finish.', 'warning');
       return;
     }
@@ -919,6 +950,70 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 
   /* ---------- navigation ---------- */
   var TABS = ['dashboard','book','tournaments','membership'];
+  var bookingDock = $('[data-pikol-dock="booking"]');
+  var bookingDockViewport = window.matchMedia('(max-width: 1024px), (max-width: 1200px) and (orientation: portrait)');
+  var switchingBookingDock = false;
+
+  function bookingDockAvailable() {
+    return bookingDockViewport.matches && bookingDock.hasAttribute('data-pikol-dock-ready') && !$('#view-app').classList.contains('hidden');
+  }
+
+  async function dismissBookingPanels(hosts) {
+    for (var host of hosts) {
+      var cancel = bookingModalCancels.get(host);
+      if (!cancel || !await cancel()) throw new Error('The current step is still open. Finish it before switching tabs.');
+    }
+  }
+
+  function switchBookingDock(button) {
+    if (!$('#site-overlay').classList.contains('hidden')) closeSheet(false);
+    registrationAttempt++;
+    button.focus({preventScroll:true});
+    if (button.matches('[data-booking-help]')) showHelpGuide('booking');
+    else if (button.matches('[data-track-transaction]')) checkoutUi.promptTracking();
+    else goto(button.dataset.tab);
+  }
+
+  async function useBookingDock(button) {
+    if (switchingBookingDock || $('[data-dock-switch-warning]')) return;
+    var hosts = $$('#modal-root .modal-host').reverse();
+    var destination = button.dataset.tab || (button.matches('[data-track-transaction]') ? 'track' : 'help');
+    var overlay = $('#site-overlay');
+    var current = hosts.length ? hosts[0].dataset.dockDestination : overlay.classList.contains('hidden') ? 'book' :
+      $('#tab-tournaments').classList.contains('hidden') ? 'membership' : 'tournaments';
+    if (destination === current) return;
+    if (pendingBookingSteps || pendingDialogActions || hosts.some(function (host) { return host.dataset.cancelling; })) {
+      toast('Please wait for the current step to finish before switching tabs.', 'warning');
+      return;
+    }
+    var hasDraft = hosts.some(function (host) { return host.matches('[data-refresh-protected],[data-dock-transaction-draft]'); });
+    var hasResult = hosts.some(function (host) { return host.hasAttribute('data-dock-transaction-result'); });
+    var hasHold = hosts.some(function (host) { return !!$('#pm-hold-banner:not(.is-expired)',host); });
+    var hasSelectedTimes = current === 'book' && !!MULTI?.hasSelection();
+    if (hasDraft || hasResult || hasSelectedTimes) {
+      var note = hasHold ? 'Switching tabs will cancel this unpaid hold and release your court times. If you already sent money, stay here and finish uploading your receipt.' :
+        hasDraft ? 'You have a booking, registration, or payment in progress. Switching tabs can discard details or receipts you have not submitted.' :
+        hasResult ? 'Your transaction was recorded. You can check its status from Track using the private link sent to your email.' :
+        'You have court times selected. Your selections will still be here when you return to Courts, while the times remain available.';
+      var warning = modal({
+        title:'Switch tabs?', dockSwitchWarning:true, locked:true, confirmText:'Switch tab', cancelText:'Stay here',
+        initialFocus:'.modal-foot [data-close]', body:'<p>'+esc(note)+'</p>',
+        onCancel:function (host) { return !$('[data-confirm].is-loading',host); },
+        onConfirm:async function () {
+          if (pendingBookingSteps || pendingDialogActions) throw new Error('Please wait for the current step to finish.');
+          await dismissBookingPanels(hosts);
+          warning.close();
+          switchBookingDock(button);
+        }
+      });
+      return;
+    }
+    switchingBookingDock = true;
+    try { await dismissBookingPanels(hosts);switchBookingDock(button); }
+    catch(e) { toast(e.message,'error'); }
+    finally { switchingBookingDock = false; }
+  }
+
   function goto(tab) {
     if(tab==='courts'||tab==='dashboard')tab='book';
     if(tab==='openplay'){EV_SUB='openplay';tab='tournaments';}
@@ -936,6 +1031,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     if(tab==='membership')loadMembership();
   }
   document.addEventListener('click', function (e) {
+    var dockButton=e.target.closest('[data-pikol-dock="booking"] button');
+    if(dockButton && bookingDockAvailable()){useBookingDock(dockButton);return;}
     if(e.target.closest('[data-refresh-booking]')){requestBookingRefresh();return;}
     if(e.target.closest('[data-booking-help]')){showHelpGuide('booking');return;}
     if(e.target.closest('[data-track-transaction]')){checkoutUi.promptTracking();return;}
@@ -1258,7 +1355,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   var MULTI = window.PikolVenueMatrix.install({
     api,esc,money,humanTime,humanDate,toast,assetUrl,modal,goto,
     date:()=>sel.date,setDate:function(d){sel.date=d;calCursor=new Date(d+'T12:00:00');renderCalendar();},
-    startCheckout, showCheckoutConfirmation, paymentDialog, checkoutCreditHtml,
+    startCheckout, showCheckoutConfirmation, paymentDialog, checkoutCreditHtml, queueBookingStep,
     received:function(data){
       AVAIL=data;syncBookingRules(data);
       // A traveller's phone may still be on yesterday while the Manila venue
@@ -1373,7 +1470,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     var checkoutToken = checkout.checkout_token;
     var submitted=false,holdTicker=null,holdExpired=false;
     function stopTicker(){if(holdTicker){clearInterval(holdTicker);holdTicker=null;}}
-    loadPayCfg().then(function(){return api('/api/bookings/'+bookingId+'/hold',{method:'POST',checkoutToken});}).then(function (b) {
+    return loadPayCfg().then(function(){return api('/api/bookings/'+bookingId+'/hold',{method:'POST',checkoutToken});}).then(function (b) {
       var fullFee = Number(b.amount || 0), creditUsed=Number(b.credit_used||0), fee = Math.max(0,fullFee-creditUsed);
       if(!fee){showCheckoutConfirmation(booking,'Booking confirmed');return;}
       if(['payment_submitted','payment_verified','pending_approval','confirmed'].indexOf(b.status)>=0){showCheckoutConfirmation(booking,'Booking already submitted');return;}
@@ -1401,7 +1498,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
           var method=$('#pm-method',h).value; var info=methodInfo(method); if(!info) return Promise.reject(new Error('Select a payment method.'));
           var other=method==='other'?selectedOtherPayment(h,'pm'):{id:'',provider:''}; var provider=other.provider; var file=($('#pm-receipt',h)||{}).files&&$('#pm-receipt',h).files[0];
           if(method==='other'&&provider.trim().length<2) return Promise.reject(new Error('Select the payment destination.'));
-          return filePayload(file).then(function(receipt){return api('/api/bookings/'+b.id+'/payment',{method:'POST',checkoutToken,body:{payment_method:method,other_option_id:other.id,other_provider:provider.trim(),receipt:receipt}});}).then(function(r){submitted=true;stopTicker();loadAvailability();setTimeout(()=>showCheckoutConfirmation({...booking,...r},'Booking payment submitted'),0);}).catch(function(err){
+          return filePayload(file).then(function(receipt){return api('/api/bookings/'+b.id+'/payment',{method:'POST',checkoutToken,body:{payment_method:method,other_option_id:other.id,other_provider:provider.trim(),receipt:receipt}});}).then(function(r){submitted=true;stopTicker();loadAvailability();queueBookingStep(()=>showCheckoutConfirmation({...booking,...r},'Booking payment submitted'));}).catch(function(err){
             if(/time range|time slot|timer expired|already processing|already secured/i.test(err.message||'')){toast(err.message||'Someone is already processing this time. Please select another time slot.','warning');loadAvailability();}
             throw err;
           });
@@ -1518,7 +1615,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       var provider=other.provider,file=($('#mb-receipt',h)||{}).files&&$('#mb-receipt',h).files[0];
       if(method==='other'&&provider.length<2) return Promise.reject(new Error('Select the payment destination.'));
       if(!file) return Promise.reject(new Error('Upload the payment receipt.'));
-      return filePayload(file).then(function(receipt){return api('/api/membership/'+membershipId+'/payment',{method:'POST',checkoutToken,body:{payment_method:method,other_option_id:other.id,other_provider:provider,receipt:receipt}})}).then(function(out){setTimeout(()=>showCheckoutConfirmation({...membership,...out},'Membership payment submitted'),0);});
+      return filePayload(file).then(function(receipt){return api('/api/membership/'+membershipId+'/payment',{method:'POST',checkoutToken,body:{payment_method:method,other_option_id:other.id,other_provider:provider,receipt:receipt}})}).then(function(out){queueBookingStep(()=>showCheckoutConfirmation({...membership,...out},'Membership payment submitted'));});
     }});
     var h=dlg.host,sel=$('#mb-method',h),pay=$('#mb-pay',h);
     function render(){
@@ -1682,7 +1779,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
             return api('/api/event-payments',{method:'POST',checkoutToken,body:{event_type:opts.eventType,registration_id:opts.registrationId,payment_method:method,other_option_id:other.id,other_provider:provider.trim(),receipt:receipt}});
           }).then(function(payment){
             submitted=true;if(opts.onDone)opts.onDone();
-            setTimeout(()=>showCheckoutConfirmation({...opts.tracking,...payment},'Registration payment submitted'),0);
+            queueBookingStep(()=>showCheckoutConfirmation({...opts.tracking,...payment},'Registration payment submitted'));
           });
         }});
       var host=m.host;
@@ -1843,9 +1940,9 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
               ? 'Your previous payment attempt was not completed. Choose a payment method to continue.'
               : 'Registration submitted. It is pending admin approval.', r.payment_retry ? 'info' : 'success');
             refreshTournamentView();
-            if (!r.payment_required) setTimeout(()=>showCheckoutConfirmation(r,'Tournament registration submitted'),0);
+            if (!r.payment_required) queueBookingStep(()=>showCheckoutConfirmation(r,'Tournament registration submitted'));
             if (r.payment_required) {
-              openPaymentFlow({
+              return openPaymentFlow({
                 eventType: 'tournament', registrationId: r.registration.id, amountDue: r.amount_due,
                 eventName: tournamentName, subtitle: opt.textContent, checkout, tracking:r
               });
@@ -2086,7 +2183,13 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
     var layer = topLayer(), overlay = $('#site-overlay');
     var siteOpen = !overlay.classList.contains('hidden') && !!overlay.querySelector('.site-sheet:not(.hidden)');
     var modalOpen = !!$('#modal-root .modal-host');
-    $$('.appbar,#tab-book,#tab-dashboard,#booking-events-card,.site-footer,.bottom-nav').forEach(function(el){el.inert=!!layer;});
+    var dockAvailable = bookingDockAvailable() && !layer?.closest('[data-dock-switch-warning]');
+    $$('.appbar,#tab-book,#tab-dashboard,#booking-events-card,.site-footer').forEach(function(el){el.inert=!!layer;});
+    bookingDock.inert = !!layer && !dockAvailable;
+    document.body.toggleAttribute('data-booking-dock-access', !!layer && dockAvailable);
+    $$('#site-overlay .site-sheet,#modal-root .modal').forEach(function(dialog){
+      dialog.setAttribute('aria-modal',String(dialog !== layer || !dockAvailable));
+    });
     overlay.inert = modalOpen;
     $$('#modal-root .modal-host').forEach(function(el){el.inert=!!layer && !el.contains(layer);});
     document.body.classList.toggle('site-layer-open',siteOpen);
@@ -2101,13 +2204,13 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       document.documentElement.classList.add('pikol-scroll-locked');
     }
   }
-  function closeSheet() {
+  function closeSheet(restorePosition) {
     var overlay=$('#site-overlay');overlay.classList.add('hidden');overlay.scrollTop=0;
     TABS.filter(function(t){return t!=='dashboard'&&t!=='book';}).forEach(function(t){$('#tab-'+t).classList.add('hidden');});
     syncLayers();
     $$('.bottom-nav button').forEach(function(b){b.classList.toggle('is-active',b.dataset.tab==='book');});
-    if(IS_ANDROID) requestAnimationFrame(function(){window.scrollTo(0,sheetReturnScrollY||0);});
-    if(sheetReturnFocus && sheetReturnFocus.isConnected) sheetReturnFocus.focus({preventScroll:true});
+    if(restorePosition!==false && IS_ANDROID) requestAnimationFrame(function(){window.scrollTo(0,sheetReturnScrollY||0);});
+    if(restorePosition!==false && sheetReturnFocus && sheetReturnFocus.isConnected) sheetReturnFocus.focus({preventScroll:true});
   }
   document.addEventListener('click',function(e){
     if(e.target.closest('[data-my-matches]')){EV_SUB='tournaments';goto('tournaments');return;}
@@ -2141,13 +2244,23 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       var close=$('[data-close],[data-close-sheet]',layer);if(close)close.click();return;
     }
     if(e.key==='Tab'){
-      var items=$$('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex="0"]',layer).filter(function(el){return !el.closest('.hidden,[hidden],[inert]') && el.getClientRects().length;});
+      var focusable='button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex="0"]';
+      var includeDock=document.body.hasAttribute('data-booking-dock-access');
+      var items=$$(focusable,layer).concat(includeDock ? $$(focusable,bookingDock) : []).filter(function(el){return !el.closest('.hidden,[hidden],[inert]') && el.getClientRects().length;});
       if(!items.length){e.preventDefault();return;}
+      if(includeDock){
+        var position=items.indexOf(document.activeElement);
+        var next=position<0 ? (e.shiftKey ? items.length-1 : 0) : (position+(e.shiftKey ? -1 : 1)+items.length)%items.length;
+        e.preventDefault();items[next].focus();return;
+      }
       var first=items[0],last=items[items.length-1];
       if(e.shiftKey && (document.activeElement===first || !layer.contains(document.activeElement))){e.preventDefault();last.focus();}
       else if(!e.shiftKey && (document.activeElement===last || !layer.contains(document.activeElement))){e.preventDefault();first.focus();}
     }
   },true);
+  if(bookingDockViewport.addEventListener)bookingDockViewport.addEventListener('change',syncLayers);
+  else bookingDockViewport.addListener(syncLayers);
+  document.addEventListener('DOMContentLoaded',syncLayers,{once:true});
 
   function promoImage(url,alt,cls){
     return '<img class="promo-image '+(cls||'')+'" src="'+esc(url?assetUrl(url):'assets/booking/hero-court.jpg')+'" alt="'+esc(alt)+(url?'':' — promotional illustration')+'" loading="lazy" decoding="async" data-fallback-src="assets/booking/hero-court.jpg" />';
@@ -2517,7 +2630,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   window.addEventListener('appinstalled',function(){setMarked(true);deferredPrompt=null;sync();});
   window.addEventListener('pageshow',sync);document.addEventListener('visibilitychange',function(){if(!document.hidden)sync();});
   if(btn)btn.addEventListener('click',async function(){if(!deferredPrompt)return;btn.disabled=true;try{await deferredPrompt.prompt();var c=await deferredPrompt.userChoice;if(c&&c.outcome==='accepted')setMarked(true);}catch(_){}deferredPrompt=null;btn.disabled=false;sync();});
-  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=138-mobile-dock',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
+  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js?v=140-booking-dock-switch',{scope:'./',updateViaCache:'none'}).then(function(reg){return reg.update();}).catch(function(){});});
   sync();
 })();
 </script>

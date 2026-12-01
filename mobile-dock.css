@@ -227,37 +227,44 @@ body.admin-app[data-pikol-dock-ready] {
 }
 
 @media (max-width: 1024px), (max-width: 1200px) and (orientation: portrait) {
-  @media (min-height: 480px) {
-    body.player-app[data-pikol-dock-layer="events"] #site-overlay:not(.hidden),
-    body.player-app:is([data-pikol-dock-layer="track"], [data-pikol-dock-layer="help"]) #modal-root > .modal-host:last-child {
-      bottom: var(--pikol-dock-reserve) !important;
-      min-height: 0;
-      max-height: calc(100dvh - var(--pikol-dock-reserve));
-    }
-    body.player-app[data-pikol-dock-layer="events"] #site-overlay #tab-tournaments,
-    body.player-app:is([data-pikol-dock-layer="track"], [data-pikol-dock-layer="help"]) #modal-root > .modal-host:last-child > .modal {
-      max-height: calc(100dvh - var(--pikol-dock-reserve) - 16px) !important;
-    }
-    body.player-app[data-pikol-dock-layer="events"] #site-overlay #tab-tournaments {
-      margin: 0 auto;
-      overflow-y: auto;
-    }
-    body.player-app[data-pikol-dock-layer="help"] #modal-root > .guide-modal-host:last-child > .modal {
-      height: calc(100dvh - var(--pikol-dock-reserve) - 16px) !important;
-    }
-    body.player-app[data-pikol-dock-layer] [data-pikol-dock-ready]::before {
-      inset-block-start: -34px;
-      background: var(--pikol-dock-backdrop);
-    }
+  body.player-app[data-booking-dock-access] #view-app .bottom-nav[data-pikol-dock-ready] { z-index: 85; }
+  body.player-app[data-booking-dock-access] #site-overlay:not(.hidden),
+  body.player-app[data-booking-dock-access] #modal-root > .modal-host:last-child {
+    bottom: var(--pikol-dock-reserve) !important;
+    min-height: 0;
+    max-height: calc(100dvh - var(--pikol-dock-reserve));
+  }
+  body.player-app[data-booking-dock-access] #site-overlay .site-sheet,
+  body.player-app[data-booking-dock-access] #modal-root > .modal-host:last-child > .modal {
+    max-height: calc(100dvh - var(--pikol-dock-reserve) - 16px) !important;
+  }
+  body.player-app[data-booking-dock-access] #site-overlay .site-sheet {
+    margin: 0 auto;
+    overflow-y: auto;
+  }
+  body.player-app[data-booking-dock-access] #modal-root > .guide-modal-host:last-child > .modal {
+    height: calc(100dvh - var(--pikol-dock-reserve) - 16px) !important;
+  }
+  body.player-app[data-booking-dock-access] .bottom-nav[data-pikol-dock-ready]::before {
+    background: var(--pikol-dock-backdrop);
+  }
+  body.player-app #modal-root > [data-dock-switch-warning] { z-index: 89; }
+  body.player-app:is([data-booking-dock-access], :has([data-dock-switch-warning])) #toasts {
+    top: calc(12px + env(safe-area-inset-top));
+    bottom: auto !important;
+    pointer-events: none;
+  }
+  body.player-app:is([data-booking-dock-access], :has([data-dock-switch-warning])) #toasts .close {
+    pointer-events: auto;
   }
 }
 
-@media (max-width: 1024px) and (min-height: 480px) {
-  /* Android Events uses the document as its scroll container. */
-  html.pikol-android body.player-app.site-layer-open[data-pikol-dock-layer="events"] .bottom-nav[data-pikol-dock-ready] {
+@media (max-width: 1024px) {
+  /* Android site sheets use the document as their scroll container. */
+  html.pikol-android body.player-app.site-layer-open[data-booking-dock-access] .bottom-nav[data-pikol-dock-ready] {
     display: block !important;
   }
-  html.pikol-android body.player-app[data-pikol-dock-layer="events"] #site-overlay:not(.hidden) #tab-tournaments {
+  html.pikol-android body.player-app[data-booking-dock-access] #site-overlay:not(.hidden) .site-sheet {
     max-height: none !important;
     overflow: visible !important;
     padding-bottom: var(--pikol-dock-reserve) !important;

@@ -23,7 +23,6 @@
   marker.setAttribute('aria-hidden', 'true');
   grid.prepend(shape, marker);
 
-  let tappedButton;
   let raisedButton;
   let center;
   let frame = 0;
@@ -77,10 +76,10 @@
     marker.style.left = `${x}px`;
   }
 
-  function currentBookingLayer(dialog) {
-    if (dialog?.querySelector('#checkout-track, .checkout-tracking')) return 'track';
-    if (dialog?.matches('.guide-modal-host:not(.registration-guide-host)')) return 'help';
-    if (!dialog && siteOverlay && events && !siteOverlay.classList.contains('hidden') && !events.classList.contains('hidden')) return 'events';
+  function currentBookingLayer() {
+    const bookingPanels = modalRoot?.querySelectorAll('[data-dock-destination]');
+    if (bookingPanels?.length) return bookingPanels[bookingPanels.length - 1].dataset.dockDestination;
+    if (siteOverlay && events && !siteOverlay.classList.contains('hidden') && !events.classList.contains('hidden')) return 'events';
     return '';
   }
 
@@ -89,21 +88,16 @@
     const shown = buttons.filter(button => !button.hidden && !button.classList.contains('role-hidden'));
     const dialog = modalRoot?.lastElementChild;
     const moreOpen = !!dialog?.hasAttribute('data-pikol-more-host');
-    const layer = admin ? '' : currentBookingLayer(dialog);
+    const layer = admin ? '' : currentBookingLayer();
     const layerButton = {
       track: '[data-track-transaction]', help: '[data-booking-help]', events: '[data-tab="tournaments"]'
     }[layer];
     const selected = (layerButton && shown.find(button => button.matches(layerButton))) ||
       shown.find(button => button.classList.contains('is-active')) || shown[0];
     const raised = shown.includes(more) ? more : selected;
-    const reveal = moreOpen ? more : tappedButton === selected ? selected : null;
+    const reveal = moreOpen ? more : selected;
 
     dock.toggleAttribute('data-pikol-more-open', moreOpen);
-    if (!admin) {
-      const body = document.body;
-      if (layer) body.dataset.pikolDockLayer = layer;
-      else delete body.dataset.pikolDockLayer;
-    }
     if (moreOpen) dialog.dataset.pikolMorePageCount = dialog.querySelectorAll('[data-more-page]').length;
 
     for (const button of buttons) {
@@ -154,13 +148,6 @@
   function schedule() {
     if (!frame) frame = requestAnimationFrame(update);
   }
-
-  dock.addEventListener('click', event => {
-    const button = event.target.closest('button');
-    if (!buttons.includes(button)) return;
-    tappedButton = button;
-    schedule();
-  }, true);
 
   const observer = new MutationObserver(schedule);
   for (const button of buttons) observer.observe(button, {attributes:true,attributeFilter:['class','hidden']});
