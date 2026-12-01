@@ -1,0 +1,424 @@
+body[data-pikol-dock-ready] {
+  --pikol-dock-height: 60px;
+  --pikol-dock-bottom: 11px;
+  --pikol-dock-left: max(10px, env(safe-area-inset-left));
+  --pikol-dock-right: max(10px, env(safe-area-inset-right));
+  --pikol-dock-reserve: calc(105px + env(safe-area-inset-bottom));
+  --pikol-dock-backdrop: #f1f5f8;
+  --pikol-dock-surface-top: #ffffff;
+  --pikol-dock-surface-bottom: #f3f7f9;
+  --pikol-dock-outline: #b8cbd6;
+  --pikol-dock-text: #465c6b;
+  --pikol-dock-accent: #365f11;
+  --pikol-dock-tint: #e9f4d6;
+  --pikol-dock-tint-line: #c1d8a6;
+  --pikol-dock-marker-ink: #1b2f10;
+  --pikol-dock-marker-border: #e7ffa1;
+  --pikol-dock-marker-light: #dfff82;
+  --pikol-dock-marker-middle: #c4ff38;
+  --pikol-dock-marker-dark: #aee82e;
+}
+
+body.admin-app[data-pikol-dock-ready] {
+  --pikol-dock-accent: #174e78;
+  --pikol-dock-tint: #deeffa;
+  --pikol-dock-tint-line: #afcde3;
+  --pikol-dock-marker-ink: #172e40;
+  --pikol-dock-marker-border: #d5efff;
+  --pikol-dock-marker-light: #c7ebff;
+  --pikol-dock-marker-middle: #9acdf1;
+  --pikol-dock-marker-dark: #80b6e4;
+  --pikol-fan-scrim: #0c17237a;
+  --pikol-fan-text: #192f42;
+  --pikol-fan-ring-top: #f9fcff;
+  --pikol-fan-ring-bottom: #dceefd;
+}
+
+[data-theme="dark"] body[data-pikol-dock-ready] {
+  --pikol-dock-backdrop: #18242e;
+  --pikol-dock-surface-top: #253746;
+  --pikol-dock-surface-bottom: #202e3b;
+  --pikol-dock-outline: #455e70;
+  --pikol-dock-text: #abc0cf;
+  --pikol-dock-accent: #c4ff38;
+  --pikol-dock-tint: #293a2e;
+  --pikol-dock-tint-line: #3b5036;
+}
+
+[data-theme="dark"] body.admin-app[data-pikol-dock-ready] {
+  --pikol-dock-accent: #b4defb;
+  --pikol-dock-tint: #283e50;
+  --pikol-dock-tint-line: #4b6c84;
+  --pikol-fan-text: #eef7fe;
+  --pikol-fan-ring-top: #344b60;
+  --pikol-fan-ring-bottom: #253748;
+}
+
+@media (max-width: 1024px), (max-width: 1200px) and (orientation: portrait) {
+  body[data-pikol-dock-ready] { --mobile-nav-h: 94px; }
+
+  body.player-app #view-app [data-pikol-dock="booking"][data-pikol-dock-ready],
+  body.admin-app #admin-mobile-nav[data-pikol-dock-ready] {
+    inset: auto 0 0;
+    width: auto;
+    transform: none;
+    padding: 0 var(--pikol-dock-right) calc(var(--pikol-dock-bottom) + env(safe-area-inset-bottom)) var(--pikol-dock-left);
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    overflow: visible;
+    pointer-events: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-pikol-dock][data-pikol-dock-ready]::before {
+    content: '';
+    position: absolute;
+    inset: -34px 0 0;
+    z-index: -1;
+    background: linear-gradient(180deg, transparent, var(--pikol-dock-backdrop) 14px);
+  }
+
+  [data-pikol-dock][data-pikol-dock-ready] [data-pikol-dock-grid] {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    width: 100%;
+    max-width: 650px;
+    height: var(--pikol-dock-height);
+    margin: 0 auto;
+    padding: 0 8px;
+    gap: 0;
+  }
+
+  [data-pikol-dock="booking"][data-pikol-dock-ready] [data-pikol-dock-grid] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  [data-pikol-dock="admin"][data-pikol-dock-ready] [data-pikol-dock-grid] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  [data-pikol-dock="admin"] [data-mobile-page="dashboard"] { grid-column: 1; }
+  [data-pikol-dock="admin"] [data-mobile-page="calendar"] { grid-column: 2; }
+  [data-pikol-dock="admin"] [data-mobile-page="more"] { grid-column: 3; }
+  [data-pikol-dock="admin"] [data-mobile-page="payments"] { grid-column: 4; }
+  [data-pikol-dock="admin"] [data-mobile-page="events"] { grid-column: 5; }
+  [data-pikol-dock="admin"][data-pikol-dock-ready] [data-mobile-page] { grid-row: 1; }
+
+  [data-pikol-dock-grid]:has(> [data-mobile-page="dashboard"].role-hidden) > [data-mobile-page="calendar"],
+  [data-pikol-dock-grid]:has(> [data-mobile-page="calendar"].role-hidden) > [data-mobile-page="dashboard"] { grid-column: 1 / 3; }
+  [data-pikol-dock-grid]:has(> [data-mobile-page="events"].role-hidden) > [data-mobile-page="payments"],
+  [data-pikol-dock-grid]:has(> [data-mobile-page="payments"].role-hidden) > [data-mobile-page="events"] { grid-column: 4 / 6; }
+
+  .pikol-dock-shape {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    filter: drop-shadow(0 4px 8px #101a2438);
+  }
+
+  body.player-app #view-app [data-pikol-dock-ready] [data-pikol-dock-grid] > button,
+  body.admin-app #admin-mobile-nav[data-pikol-dock-ready] [data-pikol-dock-grid] > button {
+    position: relative;
+    justify-content: center;
+    height: var(--pikol-dock-height);
+    min-height: 44px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: none;
+    background: transparent;
+    color: var(--pikol-dock-text);
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [data-pikol-dock-ready][data-pikol-dock] [data-pikol-dock-grid] > button:focus-visible {
+    outline: 2px solid var(--pikol-dock-accent);
+    outline-offset: -3px;
+  }
+
+  [data-pikol-dock-ready][data-pikol-dock] [data-pikol-dock-grid] > button > .ico {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    color: inherit;
+    transform: translate(-50%, -50%);
+  }
+  [data-pikol-dock-ready] button > .ico svg { display: block; width: 21px; height: 21px; }
+
+  [data-pikol-dock-ready] .pikol-dock-label {
+    position: absolute;
+    left: 50%;
+    bottom: 7px;
+    padding: 2px 8px;
+    border: 1px solid var(--pikol-dock-tint-line);
+    border-radius: 999px;
+    color: var(--pikol-dock-accent);
+    background: var(--pikol-dock-tint);
+    font-size: .7rem;
+    line-height: 16px;
+    font-weight: 750;
+    white-space: nowrap;
+    visibility: hidden;
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  [data-pikol-dock-ready] [data-pikol-dock-caption] .pikol-dock-label {
+    visibility: visible;
+    opacity: 1;
+    transform: translateX(-50%);
+    transition: opacity .16s ease, transform .16s ease;
+  }
+
+  [data-pikol-dock-ready][data-pikol-dock] button[data-pikol-dock-raised] > .ico { visibility: hidden; }
+  [data-pikol-dock-ready] button[data-pikol-dock-raised]::before {
+    content: '';
+    position: absolute;
+    top: -25px;
+    left: 50%;
+    width: 48px;
+    height: 30px;
+    transform: translateX(-50%);
+    border-radius: 24px 24px 0 0;
+  }
+
+  [data-pikol-dock="admin"][data-pikol-dock-ready] [data-pikol-dock-grid] > button[data-pikol-dock-current]:not([data-pikol-dock-raised]) > .ico {
+    top: 7px;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--pikol-dock-tint-line);
+    border-radius: 50%;
+    color: var(--pikol-dock-accent);
+    background: var(--pikol-dock-tint);
+    box-shadow: 0 3px 8px #14202a47;
+  }
+
+  .pikol-dock-marker {
+    position: absolute;
+    top: -2px;
+    left: 50%;
+    z-index: 1;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .pikol-dock-marker {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border: 1px solid var(--pikol-dock-marker-border);
+    border-radius: 50%;
+    color: var(--pikol-dock-marker-ink);
+    background: linear-gradient(155deg, var(--pikol-dock-marker-light), var(--pikol-dock-marker-middle) 48%, var(--pikol-dock-marker-dark));
+    box-shadow: inset 0 1px 0 var(--pikol-dock-marker-border), 0 3px 8px #0b141b70;
+  }
+  .pikol-dock-marker svg { display: block; width: 24px; height: 24px; stroke-width: 1.9; }
+}
+
+@media (max-width: 1024px), (max-width: 1200px) and (orientation: portrait) {
+  @media (min-height: 480px) {
+    body.player-app[data-pikol-dock-layer="events"] #site-overlay:not(.hidden),
+    body.player-app:is([data-pikol-dock-layer="track"], [data-pikol-dock-layer="help"]) #modal-root > .modal-host:last-child {
+      bottom: var(--pikol-dock-reserve) !important;
+      min-height: 0;
+      max-height: calc(100dvh - var(--pikol-dock-reserve));
+    }
+    body.player-app[data-pikol-dock-layer="events"] #site-overlay #tab-tournaments,
+    body.player-app:is([data-pikol-dock-layer="track"], [data-pikol-dock-layer="help"]) #modal-root > .modal-host:last-child > .modal {
+      max-height: calc(100dvh - var(--pikol-dock-reserve) - 16px) !important;
+    }
+    body.player-app[data-pikol-dock-layer="events"] #site-overlay #tab-tournaments {
+      margin: 0 auto;
+      overflow-y: auto;
+    }
+    body.player-app[data-pikol-dock-layer="help"] #modal-root > .guide-modal-host:last-child > .modal {
+      height: calc(100dvh - var(--pikol-dock-reserve) - 16px) !important;
+    }
+    body.player-app[data-pikol-dock-layer] [data-pikol-dock-ready]::before {
+      inset-block-start: -34px;
+      background: var(--pikol-dock-backdrop);
+    }
+  }
+}
+
+@media (max-width: 1024px) and (min-height: 480px) {
+  /* Android Events uses the document as its scroll container. */
+  html.pikol-android body.player-app.site-layer-open[data-pikol-dock-layer="events"] .bottom-nav[data-pikol-dock-ready] {
+    display: block !important;
+  }
+  html.pikol-android body.player-app[data-pikol-dock-layer="events"] #site-overlay:not(.hidden) #tab-tournaments {
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: var(--pikol-dock-reserve) !important;
+  }
+}
+
+@media (max-width: 1024px) and (min-height: 320px) {
+  body.admin-app [data-pikol-dock-ready][data-pikol-more-open] .pikol-dock-marker { visibility: hidden; }
+  body.admin-app [data-pikol-dock-ready][data-pikol-more-open] button:not([data-pikol-dock-raised]) { opacity: .68; }
+
+  body.admin-app[data-pikol-dock-ready] #modal-root > [data-pikol-more-host] {
+    padding: 0;
+    backdrop-filter: none;
+    background: linear-gradient(180deg, var(--pikol-fan-scrim), var(--pikol-dock-backdrop) calc(100% - 112px), transparent calc(100% - 71px));
+  }
+  body.admin-app[data-pikol-dock-ready] #modal-root > [data-pikol-more-host]:last-child { z-index: 91; }
+
+  body.admin-app[data-pikol-dock-ready] #modal-root [data-pikol-more-host] .admin-more-dialog {
+    position: absolute;
+    inset: auto 0 0;
+    width: min(100%, 460px) !important;
+    max-height: none;
+    height: calc(290px + env(safe-area-inset-bottom));
+    margin-inline: auto;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    outline: none;
+    pointer-events: none;
+    animation: none;
+  }
+
+  body.admin-app[data-pikol-dock-ready] #modal-root [data-pikol-more-host] .admin-more-dialog > .modal-head { display: contents; }
+  #modal-root [data-pikol-more-host] .modal-head h2,
+  #modal-root [data-pikol-more-host] .modal-foot { display: none; }
+  body.admin-app[data-pikol-dock-ready] #modal-root [data-pikol-more-host] .admin-more-dialog > .modal-body {
+    position: absolute;
+    inset: 0;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+  }
+  body.admin-app[data-pikol-dock-ready] #modal-root [data-pikol-more-host] .modal-head > [data-close] {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    z-index: 1;
+    left: calc(50% + (var(--pikol-dock-left) - var(--pikol-dock-right)) / 2);
+    bottom: calc(50px + env(safe-area-inset-bottom));
+    width: 46px;
+    height: 46px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    transform: translateX(-50%);
+    border: 1px solid var(--pikol-dock-marker-border);
+    border-radius: 50%;
+    color: var(--pikol-dock-marker-ink);
+    background: linear-gradient(155deg, var(--pikol-dock-marker-light), var(--pikol-dock-marker-middle) 48%, var(--pikol-dock-marker-dark));
+    box-shadow: inset 0 1px 0 var(--pikol-dock-marker-border), 0 3px 8px #0b141b70;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: auto;
+  }
+
+  body.admin-app[data-pikol-dock-ready] #modal-root [data-pikol-more-host] .admin-more-list > .list-row {
+    position: absolute;
+    left: var(--pikol-fan-x);
+    bottom: calc(var(--pikol-fan-y) + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    width: min(95px, 26vw);
+    height: 79px;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 12px;
+    transform: translateX(-50%);
+    color: var(--pikol-fan-text);
+    background: none;
+    box-shadow: none;
+    pointer-events: auto;
+    animation: pikol-more-rise 200ms ease-out both;
+  }
+
+  [data-pikol-more-host] [data-more-page]:nth-child(1) { --pikol-fan-x: 14%; --pikol-fan-y: 138px; }
+  [data-pikol-more-host] [data-more-page]:nth-child(2) { --pikol-fan-x: 37%; --pikol-fan-y: 175px; }
+  [data-pikol-more-host] [data-more-page]:nth-child(3) { --pikol-fan-x: 63%; --pikol-fan-y: 175px; }
+  [data-pikol-more-host] [data-more-page]:nth-child(4) { --pikol-fan-x: 86%; --pikol-fan-y: 138px; }
+  [data-pikol-more-page-count="3"] [data-more-page]:nth-child(1) { --pikol-fan-x: 20%; }
+  [data-pikol-more-page-count="3"] [data-more-page]:nth-child(2) { --pikol-fan-x: 50%; }
+  [data-pikol-more-page-count="3"] [data-more-page]:nth-child(3) { --pikol-fan-x: 80%; --pikol-fan-y: 138px; }
+  [data-pikol-more-page-count="2"] [data-more-page]:nth-child(1) { --pikol-fan-x: 33%; --pikol-fan-y: 151px; }
+  [data-pikol-more-page-count="2"] [data-more-page]:nth-child(2) { --pikol-fan-x: 67%; --pikol-fan-y: 151px; }
+  [data-pikol-more-page-count="1"] [data-more-page] { --pikol-fan-x: 50%; --pikol-fan-y: 151px; }
+  [data-pikol-more-host] [data-mobile-action="theme"] { --pikol-fan-x: 27.5%; --pikol-fan-y: 94px; }
+  [data-pikol-more-host] [data-mobile-action="logout"] { --pikol-fan-x: 72.5%; --pikol-fan-y: 94px; }
+
+  body.admin-app[data-pikol-dock-ready] #modal-root [data-pikol-more-host] .pikol-more-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border: 1px solid var(--pikol-dock-tint-line);
+    border-radius: 50%;
+    color: var(--pikol-dock-accent);
+    background: linear-gradient(155deg, var(--pikol-fan-ring-top), var(--pikol-fan-ring-bottom));
+    box-shadow: 0 4px 10px #10182438;
+  }
+  #modal-root [data-pikol-more-host] .pikol-more-icon svg { display: block; width: 21px; height: 21px; }
+  #modal-root [data-pikol-more-host] .list-chevron { display: none; }
+  #modal-root [data-pikol-more-host] .admin-more-list .list-main { min-width: 0; width: 100%; }
+  body.admin-app[data-pikol-dock-ready] #modal-root [data-pikol-more-host] .admin-more-list .list-title {
+    display: block;
+    color: inherit;
+    font-size: .7rem;
+    font-weight: 750;
+    line-height: 14px;
+    text-align: center;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  body.admin-app[data-pikol-dock-ready] #modal-root [data-pikol-more-host] .admin-more-list > [data-mobile-action] {
+    flex-direction: row;
+    justify-content: center;
+    width: auto;
+    height: 34px;
+    padding: 0 9px;
+    border: 1px solid var(--pikol-dock-tint-line);
+    border-radius: 999px;
+    background: var(--pikol-dock-surface-bottom);
+  }
+  body.admin-app[data-pikol-dock-ready] #modal-root [data-pikol-more-host] [data-mobile-action] .pikol-more-icon {
+    width: 15px;
+    height: 15px;
+    flex-basis: 15px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  #modal-root [data-pikol-more-host] [data-mobile-action] .pikol-more-icon svg { width: 15px; height: 15px; }
+  body.admin-app[data-pikol-dock-ready] #modal-root [data-pikol-more-host] [data-mobile-action] .list-title { white-space: nowrap; }
+  #modal-root [data-pikol-more-host] button:focus-visible { outline: 2px solid var(--pikol-dock-accent); outline-offset: 3px; }
+}
+
+@keyframes pikol-more-rise {
+  from { opacity: 0; transform: translate(-50%, 19px) scale(.93); }
+  to { opacity: 1; transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-pikol-dock-ready] .pikol-dock-label { transition: none !important; }
+  body.admin-app[data-pikol-dock-ready] #modal-root [data-pikol-more-host],
+  body.admin-app[data-pikol-dock-ready] #modal-root [data-pikol-more-host] .admin-more-list > .list-row { animation: none; }
+}

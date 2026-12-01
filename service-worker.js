@@ -1,5 +1,6 @@
-const CACHE = 'pikol-v137-staff-checkout-mobile';
+const CACHE = 'pikol-v138-mobile-dock';
 const SHELL = [
+  './mobile-dock.css?v=1','./mobile-dock.js?v=1',
   './booking-premium.css?v=134-booking-event-banner','./venue-booking.css?v=132-upcoming-events','./pikol-time.js?v=136-am-pm-labels','./venue-ui.js?v=136-am-pm-labels','./venue-matrix.js?v=135-phone-schedule-avatar','./booking-purpose.js?v=130-multi-venue','./booking-purpose.css?v=130-multi-venue','./admin-premium.css?v=135-phone-schedule-avatar','./venue-admin.js?v=136-am-pm-labels',
   './accountless-checkout.js?v=130-multi-venue','./accountless-checkout.css?v=130-multi-venue','./openplay-upgrades.js?v=accountless-1','./openplay-upgrades.css?v=137-staff-checkout-mobile','./openplay-poster.js?v=133-event-poster','./assets/booking/openplay-night-court.webp',
   // Current HTML imports use these URLs. Keep their exact query versions in
